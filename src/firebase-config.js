@@ -1,10 +1,10 @@
 export const firebaseConfig = {
-  apiKey: "PASTE_FIREBASE_API_KEY",
-  authDomain: "PASTE_FIREBASE_AUTH_DOMAIN",
-  projectId: "PASTE_FIREBASE_PROJECT_ID",
-  storageBucket: "PASTE_FIREBASE_STORAGE_BUCKET",
-  messagingSenderId: "PASTE_FIREBASE_MESSAGING_SENDER_ID",
-  appId: "PASTE_FIREBASE_APP_ID",
+  apiKey: "AIzaSyAVMsiNW5ATnhQijMso3Q75DnlcuGb_28M",
+  authDomain: "to-gpt.firebaseapp.com",
+  projectId: "to-gpt",
+  storageBucket: "to-gpt.firebasestorage.app",
+  messagingSenderId: "182299627896",
+  appId: "1:182299627896:web:8f35e08f265d134a94f88d",
 };
 
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(

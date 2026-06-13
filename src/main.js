@@ -12,6 +12,7 @@ import {
   loginAdmin,
   logoutAdmin,
   migrateLocalDataToFirebase,
+  resetAdminPassword,
   saveProfileName,
   saveResult,
 } from "./firebase-service.js";
@@ -681,7 +682,7 @@ function renderPreviewQuestions(questions) {
   `;
 }
 
-function renderAdminLogin(message = "") {
+function renderAdminLogin(message = "", messageType = "error") {
   app.innerHTML = `
     <main class="app-shell profile-shell">
       <section class="card profile-setup-card">
@@ -689,14 +690,17 @@ function renderAdminLogin(message = "") {
         <div class="section-kicker admin-login-kicker">Akses Admin</div>
         <h1>Login Admin</h1>
         <p>Hanya akun admin yang dapat menambah atau menghapus soal.</p>
-        ${message ? `<div class="error-box">${escapeHtml(message)}</div>` : ""}
+        ${message ? `<div class="${messageType === "success" ? "success-box" : "error-box"}">${escapeHtml(message)}</div>` : ""}
 
         <form id="admin-login-form" class="profile-form">
           <label for="admin-email">Email admin</label>
-          <input id="admin-email" name="email" type="email" autocomplete="username" required>
+          <input id="admin-email" name="email" type="email" autocomplete="username" value="wassyu.17@gmail.com" required>
           <label for="admin-password">Password</label>
           <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
           <button class="primary-button" type="submit">Login Admin</button>
+          <button class="ghost-button" data-action="reset-admin-password" type="button">
+            Kirim Email Atur Ulang Password
+          </button>
         </form>
       </section>
     </main>
@@ -718,6 +722,25 @@ function renderAdminLogin(message = "") {
       appData.userName = await getProfileName();
       await refreshHistory();
       renderAdmin();
+    } catch (error) {
+      renderAdminLogin(error.message);
+    }
+  });
+
+  document.querySelector('[data-action="reset-admin-password"]')?.addEventListener("click", async () => {
+    const email = document.querySelector("#admin-email")?.value.trim();
+    if (!email) {
+      renderAdminLogin("Masukkan email admin terlebih dahulu.");
+      return;
+    }
+
+    try {
+      renderLoading("Mengirim email atur ulang password...");
+      await resetAdminPassword(email);
+      renderAdminLogin(
+        `Email atur ulang password sudah dikirim ke ${email}. Periksa Kotak Masuk atau folder Spam.`,
+        "success"
+      );
     } catch (error) {
       renderAdminLogin(error.message);
     }

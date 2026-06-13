@@ -3,6 +3,7 @@ import {
   browserLocalPersistence,
   getAuth,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   setPersistence,
   signInAnonymously,
   signInWithEmailAndPassword,
@@ -242,6 +243,11 @@ export async function loginAdmin(email, password) {
   }
 
   return true;
+}
+
+export async function resetAdminPassword(email) {
+  if (!isFirebaseConfigured) return;
+  await sendPasswordResetEmail(auth, String(email || "").trim());
 }
 
 export async function logoutAdmin() {

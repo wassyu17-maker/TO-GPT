@@ -440,6 +440,15 @@ select:focus {
   margin-top: 18px;
 }
 
+.success-box {
+  border: 1px solid #abd8b3;
+  background: #edf9ef;
+  color: #225f2c;
+  border-radius: 20px;
+  padding: 20px;
+  margin-top: 18px;
+}
+
 .empty-state {
   padding: 18px;
   background: #f5f8f6;

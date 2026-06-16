@@ -27,7 +27,9 @@ select {
   font: inherit;
 }
 
-input {
+input,
+select,
+textarea {
   width: 100%;
   border: 1px solid #cfded3;
   border-radius: 16px;
@@ -35,6 +37,11 @@ input {
   color: #24392a;
   background: #ffffff;
   outline: none;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.55;
 }
 
 button {
@@ -406,11 +413,50 @@ select:focus {
 
 .preview-card,
 .question-card,
+.saved-question-card,
 .summary-block {
   border: 1px solid #dce9df;
   background: #ffffff;
   border-radius: 20px;
   padding: 20px;
+}
+
+.question-edit-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.question-edit-form label {
+  display: grid;
+  gap: 8px;
+  color: #1f3d27;
+  font-weight: 900;
+}
+
+.edit-grid,
+.option-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.saved-question-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.saved-question-card.is-editing {
+  border-color: #2f7d3b;
+  box-shadow: 0 0 0 3px rgba(47, 125, 59, 0.12);
+}
+
+.saved-question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
 }
 
 .preview-meta,
@@ -530,6 +576,16 @@ select:focus {
   background: #fff2f2;
   border-color: #edbebe;
   color: #a43b3b;
+}
+
+.pause-card {
+  width: min(560px, 100%);
+  text-align: center;
+}
+
+.pause-timer {
+  width: max-content;
+  margin: 24px auto 0;
 }
 
 .question-text {
@@ -878,9 +934,16 @@ th {
   .hero-actions,
   .admin-actions,
   .admin-toolbar,
+  .edit-grid,
+  .option-edit-grid,
   .quiz-actions,
   .history-title-row {
     flex-direction: column;
+  }
+
+  .edit-grid,
+  .option-edit-grid {
+    grid-template-columns: 1fr;
   }
 
   .primary-button,

@@ -3,6 +3,7 @@ import {
   addQuestions,
   clearMyHistory,
   clearQuestions,
+  deleteQuestion,
   getDataMode,
   getProfileName,
   initializeFirebaseService,
@@ -15,6 +16,7 @@ import {
   resetAdminPassword,
   saveProfileName,
   saveResult,
+  updateQuestion,
 } from "./firebase-service.js";
 
 const app = document.querySelector("#app");
@@ -73,9 +75,13 @@ const state = {
   submittedAt: null,
   durationSeconds: 0,
   endsAt: null,
+  isPaused: false,
+  pausedAt: null,
+  pausedTotalMs: 0,
   timerInterval: null,
   currentResultId: null,
   previewQuestions: [],
+  editingQuestionId: null,
 };
 
 function escapeHtml(value) {
@@ -231,6 +237,30 @@ function getManualQuestionsByStaseAndPaket(stase, paket) {
 
 function getQuestionCountByStaseAndPaket(stase, paket) {
   return getManualQuestionsByStaseAndPaket(stase, paket).length;
+}
+
+function getQuestionKey(question) {
+  return String(question.cloudId || question.id);
+}
+
+function findQuestionByKey(key) {
+  return loadManualQuestions().find((question) => getQuestionKey(question) === String(key));
+}
+
+function resetQuizState() {
+  stopTimer();
+  state.questions = [];
+  state.answers = {};
+  state.activeQuestion = 0;
+  state.activeReviewQuestion = 0;
+  state.startedAt = null;
+  state.submittedAt = null;
+  state.durationSeconds = 0;
+  state.endsAt = null;
+  state.isPaused = false;
+  state.pausedAt = null;
+  state.pausedTotalMs = 0;
+  state.currentResultId = null;
 }
 
 function getSection(block, startLabel, endLabels = []) {
@@ -682,6 +712,143 @@ function renderPreviewQuestions(questions) {
   `;
 }
 
+function renderSelectOptions(values, selectedValue) {
+  return values.map((value) => `
+    <option value="${escapeHtml(value)}" ${value === selectedValue ? "selected" : ""}>
+      ${escapeHtml(value)}
+    </option>
+  `).join("");
+}
+
+function renderQuestionEditor(question) {
+  if (!question) {
+    return `<p class="empty-state">Pilih tombol Edit pada salah satu soal untuk mulai revisi.</p>`;
+  }
+
+  return `
+    <form id="question-edit-form" class="question-edit-form">
+      <input type="hidden" name="questionKey" value="${escapeHtml(getQuestionKey(question))}">
+
+      <div class="edit-grid">
+        <label>
+          Stase
+          <select name="stase" required>
+            ${renderSelectOptions(STASE_LIST, question.stase)}
+          </select>
+        </label>
+        <label>
+          Paket
+          <select name="paket" required>
+            ${renderSelectOptions(PAKET_LIST, question.paket)}
+          </select>
+        </label>
+        <label>
+          Submateri
+          <input name="submateri" value="${escapeHtml(question.submateri || question.category || "")}" required>
+        </label>
+        <label>
+          Kunci Jawaban
+          <select name="answer" required>
+            ${["A", "B", "C", "D", "E"].map((letter, index) => `
+              <option value="${index}" ${Number(question.answer) === index ? "selected" : ""}>${letter}</option>
+            `).join("")}
+          </select>
+        </label>
+      </div>
+
+      <label>
+        Soal
+        <textarea name="question" rows="5" required>${escapeHtml(question.question)}</textarea>
+      </label>
+
+      <div class="option-edit-grid">
+        ${["A", "B", "C", "D", "E"].map((letter, index) => `
+          <label>
+            Opsi ${letter}
+            <input name="option${index}" value="${escapeHtml(question.options?.[index] || "")}" required>
+          </label>
+        `).join("")}
+      </div>
+
+      <label>
+        Pembahasan
+        <textarea name="explanation" rows="5" required>${escapeHtml(question.explanation)}</textarea>
+      </label>
+
+      <div class="admin-actions">
+        <button class="primary-button" type="submit">Simpan Revisi Soal</button>
+        <button class="ghost-button" type="button" data-action="cancel-edit">Batal Edit</button>
+      </div>
+    </form>
+  `;
+}
+
+function renderSavedQuestions(questions) {
+  if (!questions.length) {
+    return `<p class="empty-state">Belum ada soal manual yang tersimpan.</p>`;
+  }
+
+  return `
+    <div class="saved-question-list">
+      ${questions.map((question, index) => `
+        <article class="saved-question-card ${state.editingQuestionId === getQuestionKey(question) ? "is-editing" : ""}">
+          <div class="preview-meta">
+            <span>${escapeHtml(question.stase || "-")}</span>
+            <span>${escapeHtml(question.paket || "-")}</span>
+            <span>${escapeHtml(question.submateri || question.category || "-")}</span>
+          </div>
+          <h3>Soal ${index + 1}</h3>
+          <p>${escapeHtml(question.question)}</p>
+          <p><b>Kunci:</b> ${answerIndexToLetter(question.answer)}</p>
+          <div class="saved-question-actions">
+            <button class="secondary-button" data-action="edit-question" data-question-id="${escapeHtml(getQuestionKey(question))}">
+              Edit
+            </button>
+            <button class="danger-button" data-action="delete-question" data-question-id="${escapeHtml(getQuestionKey(question))}">
+              Hapus
+            </button>
+          </div>
+        </article>
+      `).join("")}
+    </div>
+  `;
+}
+
+function buildQuestionUpdateFromForm(form) {
+  const formData = new FormData(form);
+  const stase = normalizeStase(formData.get("stase"));
+  const paket = normalizePaket(formData.get("paket"));
+  const submateri = normalizeText(formData.get("submateri"));
+  const question = String(formData.get("question") || "").trim();
+  const options = [0, 1, 2, 3, 4].map((index) => String(formData.get(`option${index}`) || "").trim());
+  const answer = Number(formData.get("answer"));
+  const explanation = String(formData.get("explanation") || "").trim();
+  const errors = [];
+
+  if (!isValidStase(stase)) errors.push("Stase tidak valid.");
+  if (!isValidPaket(paket)) errors.push("Paket tidak valid.");
+  if (!submateri) errors.push("Submateri belum diisi.");
+  if (!question) errors.push("Soal belum diisi.");
+  if (options.some((option) => !option)) errors.push("Opsi A sampai E harus lengkap.");
+  if (!Number.isInteger(answer) || answer < 0 || answer > 4) errors.push("Kunci jawaban tidak valid.");
+  if (!explanation) errors.push("Pembahasan belum diisi.");
+
+  return {
+    key: String(formData.get("questionKey") || ""),
+    errors,
+    updates: {
+      stase,
+      paket,
+      submateri,
+      category: submateri,
+      question,
+      options,
+      answer,
+      explanation,
+    },
+  };
+}
+
 function renderAdminLogin(message = "", messageType = "error") {
   app.innerHTML = `
     <main class="app-shell profile-shell">
@@ -754,6 +921,7 @@ function renderAdmin() {
   }
 
   const manualQuestions = loadManualQuestions();
+  const editingQuestion = state.editingQuestionId ? findQuestionByKey(state.editingQuestionId) : null;
 
   app.innerHTML = `
     <main class="app-shell">
@@ -813,6 +981,21 @@ function renderAdmin() {
         <p>Total soal tersimpan: <b>${manualQuestions.length}</b></p>
         ${renderBankSummary(manualQuestions)}
       </section>
+
+      <section class="card">
+        <div class="section-kicker">Revisi Soal</div>
+        <h2>Edit Soal Per Nomor</h2>
+        <p>Pilih satu soal dari daftar, ubah detailnya, lalu simpan. Soal lain tidak ikut berubah.</p>
+        <div id="question-editor">
+          ${renderQuestionEditor(editingQuestion)}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-kicker">Daftar Soal</div>
+        <h2>Soal Tersimpan</h2>
+        ${renderSavedQuestions(manualQuestions)}
+      </section>
     </main>
   `;
 
@@ -860,6 +1043,7 @@ function renderAdmin() {
       await addQuestions(result.questions);
       await refreshQuestions();
       state.previewQuestions = result.questions;
+      state.editingQuestionId = null;
       alert(`${result.questions.length} soal berhasil disimpan ke bank soal.`);
       renderAdmin();
     } catch (error) {
@@ -876,6 +1060,7 @@ function renderAdmin() {
       await clearQuestions();
       await refreshQuestions();
       state.previewQuestions = [];
+      state.editingQuestionId = null;
       alert("Semua soal manual berhasil dihapus.");
       renderAdmin();
     } catch (error) {
@@ -895,6 +1080,68 @@ function renderAdmin() {
     } catch (error) {
       renderAdmin();
       alert(`Impor gagal: ${error.message}`);
+    }
+  });
+
+  document.querySelectorAll('[data-action="edit-question"]').forEach((button) => {
+    button.addEventListener("click", () => {
+      state.editingQuestionId = button.dataset.questionId;
+      renderAdmin();
+      document.querySelector("#question-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  document.querySelectorAll('[data-action="delete-question"]').forEach((button) => {
+    button.addEventListener("click", async () => {
+      const question = findQuestionByKey(button.dataset.questionId);
+      if (!question) return;
+
+      if (!confirm("Hapus soal ini saja? Soal lain tetap aman.")) return;
+
+      try {
+        await deleteQuestion(question);
+        await refreshQuestions();
+        if (state.editingQuestionId === getQuestionKey(question)) {
+          state.editingQuestionId = null;
+        }
+        alert("Soal berhasil dihapus.");
+        renderAdmin();
+      } catch (error) {
+        alert(`Gagal menghapus soal: ${error.message}`);
+      }
+    });
+  });
+
+  document.querySelector('[data-action="cancel-edit"]')?.addEventListener("click", () => {
+    state.editingQuestionId = null;
+    renderAdmin();
+  });
+
+  document.querySelector("#question-edit-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const parsed = buildQuestionUpdateFromForm(event.currentTarget);
+    const question = findQuestionByKey(parsed.key);
+
+    if (!question) {
+      alert("Soal yang diedit tidak ditemukan.");
+      state.editingQuestionId = null;
+      renderAdmin();
+      return;
+    }
+
+    if (parsed.errors.length) {
+      alert(`Revisi belum bisa disimpan:\n\n${parsed.errors.join("\n")}`);
+      return;
+    }
+
+    try {
+      await updateQuestion(question, parsed.updates);
+      await refreshQuestions();
+      state.editingQuestionId = null;
+      alert("Revisi soal berhasil disimpan.");
+      renderAdmin();
+    } catch (error) {
+      alert(`Gagal menyimpan revisi: ${error.message}`);
     }
   });
 
@@ -976,6 +1223,9 @@ function startManualQuiz(stase, paket) {
   state.startedAt = Date.now();
   state.endsAt = state.startedAt + state.durationSeconds * 1000;
   state.submittedAt = null;
+  state.isPaused = false;
+  state.pausedAt = null;
+  state.pausedTotalMs = 0;
   state.currentResultId = null;
   state.screen = "quiz";
 
@@ -986,8 +1236,9 @@ function startManualQuiz(stase, paket) {
 function getElapsedTime() {
   if (!state.startedAt) return "00:00";
 
-  const end = state.submittedAt || Date.now();
-  const diff = Math.floor((end - state.startedAt) / 1000);
+  const end = state.submittedAt || state.pausedAt || Date.now();
+  const activePauseMs = state.isPaused && state.pausedAt ? end - state.pausedAt : 0;
+  const diff = Math.floor((end - state.startedAt - state.pausedTotalMs - activePauseMs) / 1000);
   const minutes = String(Math.floor(diff / 60)).padStart(2, "0");
   const seconds = String(diff % 60).padStart(2, "0");
 
@@ -996,7 +1247,8 @@ function getElapsedTime() {
 
 function getRemainingTime() {
   if (!state.endsAt || state.submittedAt) return 0;
-  return Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000));
+  const now = state.isPaused && state.pausedAt ? state.pausedAt : Date.now();
+  return Math.max(0, Math.ceil((state.endsAt - now) / 1000));
 }
 
 function formatTime(seconds) {
@@ -1015,7 +1267,7 @@ function updateTimerDisplay() {
     timer.closest(".timer-box")?.classList.toggle("is-low", remaining <= 60);
   }
 
-  if (remaining <= 0 && state.screen === "quiz" && !state.submittedAt) {
+  if (remaining <= 0 && state.screen === "quiz" && !state.submittedAt && !state.isPaused) {
     submitQuiz({ timedOut: true });
   }
 }
@@ -1024,7 +1276,7 @@ function startTimer() {
   stopTimer();
   updateTimerDisplay();
 
-  if (state.screen !== "quiz" || state.submittedAt) return;
+  if (state.screen !== "quiz" || state.submittedAt || state.isPaused) return;
 
   state.timerInterval = window.setInterval(updateTimerDisplay, 1000);
 }
@@ -1034,6 +1286,25 @@ function stopTimer() {
     window.clearInterval(state.timerInterval);
     state.timerInterval = null;
   }
+}
+
+function pauseQuiz() {
+  if (state.screen !== "quiz" || state.submittedAt || state.isPaused) return;
+  state.isPaused = true;
+  state.pausedAt = Date.now();
+  stopTimer();
+  renderQuiz();
+}
+
+function resumeQuiz() {
+  if (!state.isPaused || !state.pausedAt) return;
+  const pausedMs = Date.now() - state.pausedAt;
+  state.pausedTotalMs += pausedMs;
+  state.endsAt += pausedMs;
+  state.isPaused = false;
+  state.pausedAt = null;
+  renderQuiz();
+  startTimer();
 }
 
 async function saveCurrentResult(result) {
@@ -1106,6 +1377,35 @@ function renderQuiz() {
     return;
   }
 
+  if (state.isPaused) {
+    app.innerHTML = `
+      <main class="app-shell profile-shell">
+        <section class="card pause-card">
+          <div class="section-kicker">${escapeHtml(state.selectedStase || "-")} • ${escapeHtml(state.selectedPaket || "-")}</div>
+          <h1>Kuis Dijeda</h1>
+          <p>Waktu kuis sedang berhenti. Lanjutkan saat kamu siap mengerjakan lagi.</p>
+          <div class="timer-box pause-timer">
+            Sisa Waktu <b id="timer">${formatTime(getRemainingTime())}</b>
+          </div>
+          <div class="admin-actions">
+            <button class="primary-button" data-action="resume-quiz">Lanjutkan Kuis</button>
+            <button class="ghost-button" data-action="exit-paused-quiz">Keluar ke Paket</button>
+          </div>
+        </section>
+      </main>
+    `;
+
+    document.querySelector('[data-action="resume-quiz"]')?.addEventListener("click", resumeQuiz);
+    document.querySelector('[data-action="exit-paused-quiz"]')?.addEventListener("click", () => {
+      if (!confirm("Keluar dari ujian? Jawaban saat ini tidak disimpan sebagai hasil.")) return;
+
+      resetQuizState();
+      state.screen = "paket";
+      renderPaketSelection();
+    });
+    return;
+  }
+
   const currentAnswer = state.answers[state.activeQuestion];
 
   app.innerHTML = `
@@ -1142,12 +1442,18 @@ function renderQuiz() {
           <button class="primary-button" data-action="submit">
             Submit Ujian
           </button>
+          <button class="ghost-button" data-action="pause-quiz">
+            Pause Kuis
+          </button>
         </div>
       </section>
 
       <aside class="quiz-sidebar card">
         <h3>Navigasi Soal</h3>
         ${renderQuestionNavigator()}
+        <button class="secondary-button full-width" data-action="pause-quiz">
+          Pause Kuis
+        </button>
         <button class="ghost-button full-width" data-action="back-paket">
           Keluar ke Paket
         </button>
@@ -1194,19 +1500,14 @@ function renderQuiz() {
     submitQuiz();
   });
 
+  document.querySelectorAll('[data-action="pause-quiz"]').forEach((button) => {
+    button.addEventListener("click", pauseQuiz);
+  });
+
   document.querySelector('[data-action="back-paket"]')?.addEventListener("click", () => {
     if (!confirm("Keluar dari ujian? Jawaban saat ini tidak disimpan sebagai hasil.")) return;
 
-    stopTimer();
-    state.questions = [];
-    state.answers = {};
-    state.activeQuestion = 0;
-    state.activeReviewQuestion = 0;
-    state.startedAt = null;
-    state.submittedAt = null;
-    state.durationSeconds = 0;
-    state.endsAt = null;
-    state.currentResultId = null;
+    resetQuizState();
     state.screen = "paket";
     renderPaketSelection();
   });

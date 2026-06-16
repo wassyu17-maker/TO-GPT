@@ -12,12 +12,14 @@ import {
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
   getFirestore,
   query,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
@@ -168,6 +170,36 @@ export async function clearQuestions() {
   }
 
   await deleteCollectionDocuments("questions");
+}
+
+export async function updateQuestion(question, updates) {
+  if (!isFirebaseConfigured) {
+    const key = String(question.id);
+    const nextQuestions = readLocalArray(LOCAL_QUESTIONS_KEY).map((item) =>
+      String(item.id) === key ? { ...item, ...updates, id: item.id } : item
+    );
+    localStorage.setItem(LOCAL_QUESTIONS_KEY, JSON.stringify(nextQuestions));
+    return;
+  }
+
+  await updateDoc(doc(db, "questions", question.cloudId), {
+    ...updates,
+    updatedAt: new Date().toISOString(),
+    updatedBy: currentUser?.uid || null,
+  });
+}
+
+export async function deleteQuestion(question) {
+  if (!isFirebaseConfigured) {
+    const key = String(question.id);
+    const nextQuestions = readLocalArray(LOCAL_QUESTIONS_KEY).filter(
+      (item) => String(item.id) !== key
+    );
+    localStorage.setItem(LOCAL_QUESTIONS_KEY, JSON.stringify(nextQuestions));
+    return;
+  }
+
+  await deleteDoc(doc(db, "questions", question.cloudId));
 }
 
 export async function loadMyHistory() {

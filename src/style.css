@@ -844,7 +844,41 @@ th {
 }
 
 .explanation-box p {
+  margin: 0 0 12px;
+  color: #405548;
+}
+
+.preview-explanation {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.formatted-explanation {
+  display: grid;
+  gap: 12px;
+  color: #405548;
+  line-height: 1.65;
+}
+
+.formatted-explanation h4 {
+  margin: 12px 0 0;
+  color: #17351f;
+  font-size: 18px;
+}
+
+.formatted-explanation p {
   margin: 0;
+}
+
+.explanation-list {
+  margin: 0;
+  padding-left: 24px;
+  display: grid;
+  gap: 8px;
+}
+
+.explanation-list li {
   color: #405548;
 }
 

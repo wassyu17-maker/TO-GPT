@@ -685,6 +685,100 @@ function renderBankSummary(questions) {
   `;
 }
 
+function normalizeExplanationText(value) {
+  return String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[•–—]/g, "-")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n[ \t]+/g, "\n")
+    .trim();
+}
+
+function structureFlattenedExplanation(value) {
+  const headings = [
+    "Jawaban yang benar adalah",
+    "Kasus ini mengarah",
+    "Alasan diagnosis",
+    "Mengapa pilihan lain salah",
+    "Tatalaksana awal",
+    "Poin jebakan",
+  ];
+
+  let text = normalizeExplanationText(value);
+
+  headings.forEach((heading) => {
+    text = text.replace(new RegExp(`\\s+(${heading})`, "gi"), "\n\n$1");
+  });
+
+  return text
+    .replace(/\s+(\d+\.\s+)/g, "\n$1")
+    .replace(/\s+(-\s+)/g, "\n$1")
+    .replace(/\s+([A-E]\.\s+)/g, "\n$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function renderExplanationBlocks(explanation) {
+  const text = structureFlattenedExplanation(explanation);
+
+  if (!text) {
+    return `<p class="empty-state">Belum ada pembahasan.</p>`;
+  }
+
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const html = [];
+  let listItems = [];
+  let orderedItems = [];
+
+  const flushList = () => {
+    if (orderedItems.length) {
+      html.push(`<ol class="explanation-list numbered">${orderedItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol>`);
+      orderedItems = [];
+    }
+
+    if (listItems.length) {
+      html.push(`<ul class="explanation-list">${listItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`);
+      listItems = [];
+    }
+  };
+
+  lines.forEach((line) => {
+    const numbered = line.match(/^\d+\.\s*(.+)$/);
+    const bullet = line.match(/^-\s*(.+)$/);
+    const option = line.match(/^([A-E])\.\s*(.+)$/);
+    const heading = line.match(/^(.{1,80}):$/);
+
+    if (numbered) {
+      if (listItems.length) flushList();
+      orderedItems.push(numbered[1]);
+      return;
+    }
+
+    if (bullet || option) {
+      if (orderedItems.length) flushList();
+      listItems.push(option ? `${option[1]}. ${option[2]}` : bullet[1]);
+      return;
+    }
+
+    flushList();
+
+    if (heading) {
+      html.push(`<h4>${escapeHtml(heading[1])}</h4>`);
+      return;
+    }
+
+    html.push(`<p>${escapeHtml(line)}</p>`);
+  });
+
+  flushList();
+
+  return `<div class="formatted-explanation">${html.join("")}</div>`;
+}
+
 function renderPreviewQuestions(questions) {
   if (!questions.length) {
     return `<p class="empty-state">Belum ada preview. Klik “Preview Parsing” terlebih dahulu.</p>`;
@@ -705,7 +799,10 @@ function renderPreviewQuestions(questions) {
             ${q.options.map((option) => `<li>${escapeHtml(option)}</li>`).join("")}
           </ol>
           <p><b>Kunci:</b> ${answerIndexToLetter(q.answer)}</p>
-          <p><b>Pembahasan:</b> ${escapeHtml(q.explanation)}</p>
+          <div class="preview-explanation">
+            <b>Pembahasan:</b>
+            ${renderExplanationBlocks(q.explanation)}
+          </div>
         </article>
       `).join("")}
     </div>
@@ -1769,7 +1866,7 @@ function renderReview() {
 
           <div class="explanation-box">
             <h3>Pembahasan</h3>
-            <p>${escapeHtml(question.explanation)}</p>
+            ${renderExplanationBlocks(question.explanation)}
           </div>
         </article>
 

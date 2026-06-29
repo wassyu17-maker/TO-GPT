@@ -3,6 +3,7 @@ import {
   addQuestions,
   clearMyHistory,
   clearQuestions,
+  deleteHistoryResult,
   deleteQuestion,
   getDataMode,
   getProfileName,
@@ -54,6 +55,8 @@ const PAKET_LIST = [
 
 const USER_NAME_KEY = "ujiinUserName";
 const RESULT_HISTORY_KEY = "ujiinResultHistory";
+const QUIZ_DRAFT_KEY = "ujiinQuizDraft";
+const AUTO_NEXT_KEY = "ujiinAutoNextEnabled";
 
 const appData = {
   mode: "local",
@@ -69,6 +72,7 @@ const state = {
   selectedPaket: null,
   questions: [],
   answers: {},
+  doubtfulAnswers: {},
   activeQuestion: 0,
   activeReviewQuestion: 0,
   startedAt: null,
@@ -82,6 +86,8 @@ const state = {
   currentResultId: null,
   previewQuestions: [],
   editingQuestionId: null,
+  adminPaketFilter: "Semua Paket",
+  autoNextEnabled: localStorage.getItem(AUTO_NEXT_KEY) === "true",
 };
 
 function escapeHtml(value) {
@@ -251,6 +257,7 @@ function resetQuizState() {
   stopTimer();
   state.questions = [];
   state.answers = {};
+  state.doubtfulAnswers = {};
   state.activeQuestion = 0;
   state.activeReviewQuestion = 0;
   state.startedAt = null;
@@ -261,6 +268,99 @@ function resetQuizState() {
   state.pausedAt = null;
   state.pausedTotalMs = 0;
   state.currentResultId = null;
+}
+
+function clearQuizDraft() {
+  localStorage.removeItem(QUIZ_DRAFT_KEY);
+}
+
+function readQuizDraft() {
+  try {
+    const value = JSON.parse(localStorage.getItem(QUIZ_DRAFT_KEY) || "null");
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeQuizDraft() {
+  if (!state.selectedStase || !state.selectedPaket || !state.questions.length || state.submittedAt) {
+    return;
+  }
+
+  localStorage.setItem(
+    QUIZ_DRAFT_KEY,
+    JSON.stringify({
+      userName: getUserName(),
+      stase: state.selectedStase,
+      paket: state.selectedPaket,
+      questionKeys: state.questions.map(getQuestionKey),
+      answers: state.answers,
+      doubtfulAnswers: state.doubtfulAnswers,
+      activeQuestion: state.activeQuestion,
+      startedAt: state.startedAt,
+      durationSeconds: state.durationSeconds,
+      endsAt: state.endsAt,
+      isPaused: state.isPaused,
+      pausedAt: state.pausedAt,
+      pausedTotalMs: state.pausedTotalMs,
+      savedAt: Date.now(),
+    })
+  );
+}
+
+function getQuizProgressStats() {
+  const answered = Object.keys(state.answers).length;
+  const doubtful = Object.keys(state.doubtfulAnswers).length;
+  const remaining = Math.max(0, state.questions.length - answered);
+
+  return {
+    answered,
+    doubtful,
+    remaining,
+    total: state.questions.length,
+  };
+}
+
+function getDraftForPaket(stase, paket) {
+  const draft = readQuizDraft();
+
+  if (!draft || draft.userName !== getUserName() || draft.stase !== stase || draft.paket !== paket) {
+    return null;
+  }
+
+  const questions = getManualQuestionsByStaseAndPaket(stase, paket);
+  const currentKeys = questions.map(getQuestionKey);
+  const draftKeys = Array.isArray(draft.questionKeys) ? draft.questionKeys : [];
+
+  if (currentKeys.length !== draftKeys.length || currentKeys.some((key, index) => key !== draftKeys[index])) {
+    clearQuizDraft();
+    return null;
+  }
+
+  return { ...draft, questions };
+}
+
+function resumeQuizDraft(draft) {
+  state.selectedStase = draft.stase;
+  state.selectedPaket = draft.paket;
+  state.questions = draft.questions;
+  state.answers = draft.answers || {};
+  state.doubtfulAnswers = draft.doubtfulAnswers || {};
+  state.activeQuestion = Math.min(Number(draft.activeQuestion) || 0, draft.questions.length - 1);
+  state.activeReviewQuestion = 0;
+  state.startedAt = Number(draft.startedAt) || Date.now();
+  state.durationSeconds = Number(draft.durationSeconds) || draft.questions.length * 60;
+  state.endsAt = Number(draft.endsAt) || state.startedAt + state.durationSeconds * 1000;
+  state.submittedAt = null;
+  state.isPaused = Boolean(draft.isPaused);
+  state.pausedAt = draft.pausedAt ? Number(draft.pausedAt) : null;
+  state.pausedTotalMs = Number(draft.pausedTotalMs) || 0;
+  state.currentResultId = null;
+  state.screen = "quiz";
+
+  renderQuiz();
+  startTimer();
 }
 
 function getSection(block, startLabel, endLabels = []) {
@@ -337,7 +437,10 @@ function parseManualQuestionText(rawText) {
     const submateri = normalizeText(rawSubmateri);
     const paket = normalizePaket(rawPaket);
 
-    const question = getSection(block, "SOAL", ["OPSI JAWABAN", "KUNCI JAWABAN", "PEMBAHASAN"]);
+    const imageUrl = normalizeText(
+      getInlineValue(block, "GAMBAR") || getSection(block, "GAMBAR", ["OPSI JAWABAN", "KUNCI JAWABAN", "PEMBAHASAN"])
+    );
+    const question = getSection(block, "SOAL", ["GAMBAR", "OPSI JAWABAN", "KUNCI JAWABAN", "PEMBAHASAN"]);
     const optionsText = getSection(block, "OPSI JAWABAN", ["KUNCI JAWABAN", "PEMBAHASAN"]);
     const explanation = getSection(block, "PEMBAHASAN", []);
 
@@ -384,6 +487,7 @@ function parseManualQuestionText(rawText) {
       paket,
       submateri,
       question,
+      imageUrl,
       options,
       answer,
       explanation,
@@ -407,6 +511,8 @@ PAKET SOAL: Paket 1
 
 SOAL:
 Seorang perempuan 28 tahun G2P1A0 datang ke IGD dengan keluhan perdarahan dari jalan lahir sejak 6 jam. Pasien juga mengeluh nyeri perut bawah. Pemeriksaan inspekulo menunjukkan ostium uteri terbuka dan jaringan konsepsi belum keluar. Diagnosis yang paling mungkin adalah?
+
+GAMBAR:
 
 OPSI JAWABAN:
 A. Abortus imminens
@@ -496,7 +602,17 @@ function renderHistory(history) {
                 <strong>${escapeHtml(item.stase || "-")} • ${escapeHtml(item.paket || "-")}</strong>
                 <time>${escapeHtml(formatResultDate(item.date))}</time>
               </div>
-              <span class="score-badge">${Number(item.score) || 0}</span>
+              <div class="history-card-actions">
+                <span class="score-badge">${Number(item.score) || 0}</span>
+                <button
+                  class="danger-button compact-danger"
+                  data-action="delete-history-item"
+                  data-history-id="${escapeHtml(String(item.cloudId || item.id || ""))}"
+                  data-history-label="${escapeHtml(`${item.stase || "-"} ${item.paket || "-"}`)}"
+                >
+                  Hapus
+                </button>
+              </div>
             </div>
             <div class="history-stats">
               <span>Benar <b>${Number(item.correct) || 0}</b></span>
@@ -509,6 +625,126 @@ function renderHistory(history) {
         `;
       }).join("")}
     </div>
+  `;
+}
+
+function getHistoryKey(item) {
+  return String(item?.cloudId || item?.id || "");
+}
+
+function findHistoryByKey(key) {
+  return getUserResultHistory().find((item) => getHistoryKey(item) === String(key));
+}
+
+function getLatestPackageScores(stase, history) {
+  const scores = {};
+
+  history
+    .filter((item) => item.stase === stase && item.paket)
+    .forEach((item) => {
+      const current = scores[item.paket];
+      const itemTime = new Date(item.date).getTime() || 0;
+      const currentTime = current ? new Date(current.date).getTime() || 0 : -1;
+
+      if (!current || itemTime > currentTime) {
+        scores[item.paket] = item;
+      }
+    });
+
+  return scores;
+}
+
+function renderStasePackageRecap(stase, history) {
+  const scores = getLatestPackageScores(stase, history);
+  const scoredPakets = PAKET_LIST.filter((paket) => scores[paket]);
+
+  if (!scoredPakets.length) {
+    return `<div class="stase-score-recap is-empty">Belum ada nilai</div>`;
+  }
+
+  return `
+    <div class="stase-score-recap" aria-label="Rekap nilai ${escapeHtml(stase)}">
+      ${scoredPakets.map((paket) => `
+        <span>${escapeHtml(paket.replace("Paket ", "P"))}: <b>${Number(scores[paket].score) || 0}</b></span>
+      `).join("")}
+    </div>
+  `;
+}
+
+function getStaseHistory(stase) {
+  return getUserResultHistory().filter((item) => item.stase === stase && item.paket);
+}
+
+function renderStaseResultRecap(stase) {
+  const latestScores = getLatestPackageScores(stase, getStaseHistory(stase));
+  const hasAnyScore = PAKET_LIST.some((paket) => latestScores[paket]);
+
+  if (!hasAnyScore) {
+    return `
+      <section class="card">
+        <div class="section-kicker">Rekapan Hasil</div>
+        <h2>Grafik Progres ${escapeHtml(stase)}</h2>
+        <p class="empty-state">Belum ada hasil tryout untuk stase ini. Setelah submit paket, nilainya akan muncul di sini.</p>
+      </section>
+    `;
+  }
+
+  return `
+    <section class="card">
+      <div class="section-kicker">Rekapan Hasil</div>
+      <h2>Grafik Progres ${escapeHtml(stase)}</h2>
+      <p>Rekap ini memakai hasil terbaru dari setiap paket.</p>
+
+      <div class="score-chart">
+        ${PAKET_LIST.map((paket) => {
+          const item = latestScores[paket];
+          const score = Math.max(0, Math.min(100, Number(item?.score) || 0));
+
+          return `
+            <div class="score-chart-row ${item ? "" : "is-empty"}">
+              <span class="score-chart-label">${escapeHtml(paket.replace("Paket ", "Paket "))}</span>
+              <div class="score-chart-track" aria-label="${escapeHtml(paket)} nilai ${score}">
+                <i style="width: ${score}%"></i>
+              </div>
+              <b>${item ? score : "-"}</b>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="table-wrap recap-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Paket</th>
+              <th>Nilai</th>
+              <th>Benar</th>
+              <th>Salah</th>
+              <th>Kosong</th>
+              <th>Total</th>
+              <th>Tanggal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${PAKET_LIST.map((paket) => {
+              const item = latestScores[paket];
+
+              return `
+                <tr>
+                  <td>${escapeHtml(paket)}</td>
+                  <td><b>${item ? Number(item.score) || 0 : "-"}</b></td>
+                  <td>${item ? Number(item.correct) || 0 : "-"}</td>
+                  <td>${item ? Number(item.wrong) || 0 : "-"}</td>
+                  <td>${item ? Number(item.empty) || 0 : "-"}</td>
+                  <td>${item ? Number(item.total) || 0 : "-"}</td>
+                  <td>${item ? escapeHtml(formatResultDate(item.date)) : "-"}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
   `;
 }
 
@@ -625,6 +861,30 @@ function renderHome() {
     } catch (error) {
       renderAppError(error);
     }
+  });
+
+  document.querySelectorAll('[data-action="delete-history-item"]').forEach((button) => {
+    button.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      const historyItem = findHistoryByKey(button.dataset.historyId);
+
+      if (!historyItem) {
+        alert("Riwayat yang dipilih tidak ditemukan. Coba muat ulang halaman.");
+        return;
+      }
+
+      if (!confirm(`Hapus riwayat ${button.dataset.historyLabel}? Riwayat lain tetap aman.`)) return;
+
+      try {
+        renderLoading("Menghapus riwayat terpilih...");
+        await deleteHistoryResult(historyItem);
+        await refreshHistory();
+        renderHome();
+      } catch (error) {
+        renderHome();
+        alert(`Riwayat gagal dihapus: ${error.message}`);
+      }
+    });
   });
 
   document.querySelectorAll(".stase-card").forEach((button) => {
@@ -795,6 +1055,7 @@ function renderPreviewQuestions(questions) {
           </div>
           <h3>Soal ${index + 1}</h3>
           <p>${escapeHtml(q.question)}</p>
+          ${renderQuestionImage(q)}
           <ol type="A">
             ${q.options.map((option) => `<li>${escapeHtml(option)}</li>`).join("")}
           </ol>
@@ -815,6 +1076,30 @@ function renderSelectOptions(values, selectedValue) {
       ${escapeHtml(value)}
     </option>
   `).join("");
+}
+
+function renderQuestionImage(question) {
+  const imageUrl = String(question?.imageUrl || "").trim();
+
+  if (!imageUrl) return "";
+
+  return `
+    <figure class="question-image-wrap">
+      <img src="${escapeHtml(imageUrl)}" alt="Gambar pendukung soal" loading="lazy">
+    </figure>
+  `;
+}
+
+function renderQuestionImagePreview(question) {
+  const image = renderQuestionImage(question);
+
+  if (!image) return `<p class="image-help">Belum ada gambar untuk soal ini.</p>`;
+
+  return `
+    <div class="image-preview">
+      ${image}
+    </div>
+  `;
 }
 
 function renderQuestionEditor(question) {
@@ -858,6 +1143,17 @@ function renderQuestionEditor(question) {
         <textarea name="question" rows="5" required>${escapeHtml(question.question)}</textarea>
       </label>
 
+      <label>
+        Gambar Soal Opsional
+        <input name="imageUrl" type="text" value="${escapeHtml(question.imageUrl || "")}" placeholder="Tempel URL gambar atau upload file kecil di bawah">
+      </label>
+      <label>
+        Upload Gambar Soal Opsional
+        <input name="imageFile" type="file" accept="image/*">
+        <span class="field-help">Upload akan disimpan sebagai data gambar di soal. Pakai gambar kecil agar sinkronisasi tetap ringan.</span>
+      </label>
+      ${renderQuestionImagePreview(question)}
+
       <div class="option-edit-grid">
         ${["A", "B", "C", "D", "E"].map((letter, index) => `
           <label>
@@ -896,6 +1192,7 @@ function renderSavedQuestions(questions) {
           </div>
           <h3>Soal ${index + 1}</h3>
           <p>${escapeHtml(question.question)}</p>
+          ${renderQuestionImage(question)}
           <p><b>Kunci:</b> ${answerIndexToLetter(question.answer)}</p>
           <div class="saved-question-actions">
             <button class="secondary-button" data-action="edit-question" data-question-id="${escapeHtml(getQuestionKey(question))}">
@@ -917,6 +1214,7 @@ function buildQuestionUpdateFromForm(form) {
   const paket = normalizePaket(formData.get("paket"));
   const submateri = normalizeText(formData.get("submateri"));
   const question = String(formData.get("question") || "").trim();
+  const imageUrl = String(formData.get("imageUrl") || "").trim();
   const options = [0, 1, 2, 3, 4].map((index) => String(formData.get(`option${index}`) || "").trim());
   const answer = Number(formData.get("answer"));
   const explanation = String(formData.get("explanation") || "").trim();
@@ -939,11 +1237,37 @@ function buildQuestionUpdateFromForm(form) {
       submateri,
       category: submateri,
       question,
+      imageUrl,
       options,
       answer,
       explanation,
     },
   };
+}
+
+function bindQuestionImageUpload() {
+  const form = document.querySelector("#question-edit-form");
+  const fileInput = form?.querySelector('input[name="imageFile"]');
+  const urlInput = form?.querySelector('input[name="imageUrl"]');
+
+  if (!fileInput || !urlInput) return;
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+
+    if (file.size > 700 * 1024) {
+      alert("Gambar terlalu besar. Pilih gambar di bawah 700 KB agar aman disimpan.");
+      fileInput.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      urlInput.value = String(reader.result || "");
+    });
+    reader.readAsDataURL(file);
+  });
 }
 
 function renderAdminLogin(message = "", messageType = "error") {
@@ -1018,6 +1342,11 @@ function renderAdmin() {
   }
 
   const manualQuestions = loadManualQuestions();
+  const savedQuestionFilterOptions = ["Semua Paket", ...PAKET_LIST];
+  const filteredSavedQuestions =
+    state.adminPaketFilter === "Semua Paket"
+      ? manualQuestions
+      : manualQuestions.filter((question) => question.paket === state.adminPaketFilter);
   const editingQuestion = state.editingQuestionId ? findQuestionByKey(state.editingQuestionId) : null;
 
   app.innerHTML = `
@@ -1091,7 +1420,14 @@ function renderAdmin() {
       <section class="card">
         <div class="section-kicker">Daftar Soal</div>
         <h2>Soal Tersimpan</h2>
-        ${renderSavedQuestions(manualQuestions)}
+        <label class="admin-filter-label">
+          Filter paket untuk edit
+          <select id="saved-question-paket-filter">
+            ${renderSelectOptions(savedQuestionFilterOptions, state.adminPaketFilter)}
+          </select>
+        </label>
+        <p>Menampilkan <b>${filteredSavedQuestions.length}</b> dari <b>${manualQuestions.length}</b> soal.</p>
+        ${renderSavedQuestions(filteredSavedQuestions)}
       </section>
     </main>
   `;
@@ -1188,6 +1524,12 @@ function renderAdmin() {
     });
   });
 
+  document.querySelector("#saved-question-paket-filter")?.addEventListener("change", (event) => {
+    state.adminPaketFilter = event.currentTarget.value;
+    state.editingQuestionId = null;
+    renderAdmin();
+  });
+
   document.querySelectorAll('[data-action="delete-question"]').forEach((button) => {
     button.addEventListener("click", async () => {
       const question = findQuestionByKey(button.dataset.questionId);
@@ -1242,6 +1584,8 @@ function renderAdmin() {
     }
   });
 
+  bindQuestionImageUpload();
+
   document.querySelector('[data-action="logout-admin"]')?.addEventListener("click", async () => {
     await logoutAdmin();
     appData.isAdmin = false;
@@ -1254,6 +1598,7 @@ function renderAdmin() {
 
 function renderPaketSelection() {
   const stase = state.selectedStase;
+  const activeDraft = PAKET_LIST.map((paket) => getDraftForPaket(stase, paket)).find(Boolean);
 
   if (!stase) {
     renderHome();
@@ -1270,23 +1615,34 @@ function renderPaketSelection() {
         <div class="section-kicker">Pilih Paket</div>
         <h1>${escapeHtml(stase)}</h1>
         <p>Pilih paket soal. Paket kosong tetap ditampilkan tetapi belum bisa dikerjakan.</p>
+        ${activeDraft ? `
+          <div class="resume-banner">
+            <div>
+              <strong>Resume tersedia: ${escapeHtml(activeDraft.paket)}</strong>
+              <span>Terakhir di soal ${Number(activeDraft.activeQuestion || 0) + 1}. Sisa waktu ${formatTime(Math.max(0, Math.ceil(((Number(activeDraft.endsAt) || 0) - (activeDraft.isPaused && activeDraft.pausedAt ? Number(activeDraft.pausedAt) : Date.now())) / 1000)))}.</span>
+            </div>
+            <button class="primary-button" data-action="resume-active-draft">Lanjutkan</button>
+          </div>
+        ` : ""}
 
         <div class="paket-grid">
           ${PAKET_LIST.map((paket) => {
             const count = getQuestionCountByStaseAndPaket(stase, paket);
             const disabled = count === 0;
+            const draft = disabled ? null : getDraftForPaket(stase, paket);
 
             return `
-              <button class="paket-card ${disabled ? "is-disabled" : ""}" 
+              <button class="paket-card ${disabled ? "is-disabled" : ""} ${draft ? "has-draft" : ""}" 
                 data-paket="${escapeHtml(paket)}" 
                 ${disabled ? "disabled" : ""}>
                 <span>${escapeHtml(paket)}</span>
-                <small>${disabled ? "Belum ada soal" : `${count} soal`}</small>
+                <small>${disabled ? "Belum ada soal" : draft ? `Lanjutkan resume • soal ${Number(draft.activeQuestion || 0) + 1}/${count}` : `${count} soal`}</small>
               </button>
             `;
           }).join("")}
         </div>
       </section>
+      ${renderStaseResultRecap(stase)}
     </main>
   `;
 
@@ -1296,9 +1652,18 @@ function renderPaketSelection() {
     renderHome();
   });
 
+  document.querySelector('[data-action="resume-active-draft"]')?.addEventListener("click", () => {
+    resumeQuizDraft(activeDraft);
+  });
+
   document.querySelectorAll(".paket-card:not(.is-disabled)").forEach((button) => {
     button.addEventListener("click", () => {
       state.selectedPaket = button.dataset.paket;
+      const draft = getDraftForPaket(state.selectedStase, state.selectedPaket);
+      if (draft) {
+        resumeQuizDraft(draft);
+        return;
+      }
       startManualQuiz(state.selectedStase, state.selectedPaket);
     });
   });
@@ -1314,6 +1679,7 @@ function startManualQuiz(stase, paket) {
 
   state.questions = questions;
   state.answers = {};
+  state.doubtfulAnswers = {};
   state.activeQuestion = 0;
   state.activeReviewQuestion = 0;
   state.durationSeconds = questions.length * 60;
@@ -1325,6 +1691,7 @@ function startManualQuiz(stase, paket) {
   state.pausedTotalMs = 0;
   state.currentResultId = null;
   state.screen = "quiz";
+  clearQuizDraft();
 
   renderQuiz();
   startTimer();
@@ -1390,6 +1757,7 @@ function pauseQuiz() {
   state.isPaused = true;
   state.pausedAt = Date.now();
   stopTimer();
+  writeQuizDraft();
   renderQuiz();
 }
 
@@ -1400,6 +1768,7 @@ function resumeQuiz() {
   state.endsAt += pausedMs;
   state.isPaused = false;
   state.pausedAt = null;
+  writeQuizDraft();
   renderQuiz();
   startTimer();
 }
@@ -1423,8 +1792,8 @@ async function saveCurrentResult(result) {
     weakest: result.weakest,
   };
 
-  await saveResult(historyItem);
-  appData.history = [historyItem, ...appData.history];
+  const savedResult = await saveResult(historyItem);
+  appData.history = [{ ...historyItem, ...savedResult }, ...appData.history];
   state.currentResultId = id;
 }
 
@@ -1434,6 +1803,7 @@ async function submitQuiz({ timedOut = false } = {}) {
   stopTimer();
   state.submittedAt = Date.now();
   state.screen = "result";
+  clearQuizDraft();
 
   const result = calculateResult();
   try {
@@ -1443,6 +1813,7 @@ async function submitQuiz({ timedOut = false } = {}) {
     state.submittedAt = null;
     state.screen = "quiz";
     state.endsAt = Date.now() + Math.max(getRemainingTime(), 1) * 1000;
+    writeQuizDraft();
     renderQuiz();
     startTimer();
     alert(`Hasil belum dapat disimpan: ${error.message}`);
@@ -1455,9 +1826,10 @@ function renderQuestionNavigator() {
       ${state.questions.map((_, index) => {
         const isActive = index === state.activeQuestion;
         const isAnswered = state.answers[index] !== undefined;
+        const isDoubtful = Boolean(state.doubtfulAnswers[index]);
 
         return `
-          <button class="number-button ${isActive ? "active" : ""} ${isAnswered ? "answered" : ""}" data-index="${index}">
+          <button class="number-button ${isActive ? "active" : ""} ${isAnswered ? "answered" : ""} ${isDoubtful ? "doubtful" : ""}" data-index="${index}">
             ${index + 1}
           </button>
         `;
@@ -1468,6 +1840,7 @@ function renderQuestionNavigator() {
 
 function renderQuiz() {
   const question = state.questions[state.activeQuestion];
+  const progressStats = getQuizProgressStats();
 
   if (!question) {
     renderHome();
@@ -1484,9 +1857,14 @@ function renderQuiz() {
           <div class="timer-box pause-timer">
             Sisa Waktu <b id="timer">${formatTime(getRemainingTime())}</b>
           </div>
+          <div class="pause-stats">
+            <span>Dijawab <b>${progressStats.answered}/${progressStats.total}</b></span>
+            <span>Ragu-ragu <b>${progressStats.doubtful}</b></span>
+            <span>Belum dijawab <b>${progressStats.remaining}</b></span>
+          </div>
           <div class="admin-actions">
             <button class="primary-button" data-action="resume-quiz">Lanjutkan Kuis</button>
-            <button class="ghost-button" data-action="exit-paused-quiz">Keluar ke Paket</button>
+            <button class="ghost-button" data-action="exit-paused-quiz">Keluar ke Paket, Tetap Simpan Resume</button>
           </div>
         </section>
       </main>
@@ -1494,9 +1872,7 @@ function renderQuiz() {
 
     document.querySelector('[data-action="resume-quiz"]')?.addEventListener("click", resumeQuiz);
     document.querySelector('[data-action="exit-paused-quiz"]')?.addEventListener("click", () => {
-      if (!confirm("Keluar dari ujian? Jawaban saat ini tidak disimpan sebagai hasil.")) return;
-
-      resetQuizState();
+      writeQuizDraft();
       state.screen = "paket";
       renderPaketSelection();
     });
@@ -1504,6 +1880,7 @@ function renderQuiz() {
   }
 
   const currentAnswer = state.answers[state.activeQuestion];
+  const isDoubtful = Boolean(state.doubtfulAnswers[state.activeQuestion]);
 
   app.innerHTML = `
     <main class="quiz-shell">
@@ -1512,13 +1889,21 @@ function renderQuiz() {
           <div>
             <div class="section-kicker">${escapeHtml(question.stase || "-")} • ${escapeHtml(question.paket || "-")}</div>
             <h2>Soal ${state.activeQuestion + 1} dari ${state.questions.length}</h2>
+            <div class="quiz-status-row">
+              <span>Dijawab ${progressStats.answered}/${progressStats.total}</span>
+              <span>Ragu-ragu ${progressStats.doubtful}</span>
+            </div>
           </div>
-          <div class="timer-box">
-            Sisa Waktu <b id="timer">${formatTime(getRemainingTime())}</b>
+          <div class="quiz-top-actions">
+            <div class="timer-box">
+              Sisa Waktu <b id="timer">${formatTime(getRemainingTime())}</b>
+            </div>
+            <button class="ghost-button compact-button pause-top-button" data-action="pause-quiz">Pause Kuis</button>
           </div>
         </div>
 
         <p class="question-text">${escapeHtml(question.question)}</p>
+        ${renderQuestionImage(question)}
 
         <div class="option-list">
           ${question.options.map((option, index) => `
@@ -1527,6 +1912,15 @@ function renderQuiz() {
               <span>${escapeHtml(option)}</span>
             </button>
           `).join("")}
+        </div>
+
+        <div class="quiz-preferences">
+          <button class="mark-button ${isDoubtful ? "active" : ""}" data-action="toggle-doubtful" type="button">
+            ${isDoubtful ? "Ragu-ragu ditandai" : "Tandai Jawaban Ragu-ragu"}
+          </button>
+          <button class="mark-button ${state.autoNextEnabled ? "active" : ""}" data-action="toggle-auto-next" type="button">
+            Auto next: ${state.autoNextEnabled ? "Aktif" : "Nonaktif"}
+          </button>
         </div>
 
         <div class="quiz-actions">
@@ -1539,20 +1933,14 @@ function renderQuiz() {
           <button class="primary-button" data-action="submit">
             Submit Ujian
           </button>
-          <button class="ghost-button" data-action="pause-quiz">
-            Pause Kuis
-          </button>
         </div>
       </section>
 
       <aside class="quiz-sidebar card">
         <h3>Navigasi Soal</h3>
         ${renderQuestionNavigator()}
-        <button class="secondary-button full-width" data-action="pause-quiz">
-          Pause Kuis
-        </button>
         <button class="ghost-button full-width" data-action="back-paket">
-          Keluar ke Paket
+          Pause & Keluar ke Paket
         </button>
       </aside>
     </main>
@@ -1561,6 +1949,12 @@ function renderQuiz() {
   document.querySelectorAll(".option-button").forEach((button) => {
     button.addEventListener("click", () => {
       state.answers[state.activeQuestion] = Number(button.dataset.option);
+
+      if (state.autoNextEnabled && state.activeQuestion < state.questions.length - 1) {
+        state.activeQuestion += 1;
+      }
+
+      writeQuizDraft();
       renderQuiz();
     });
   });
@@ -1568,6 +1962,7 @@ function renderQuiz() {
   document.querySelectorAll(".number-button").forEach((button) => {
     button.addEventListener("click", () => {
       state.activeQuestion = Number(button.dataset.index);
+      writeQuizDraft();
       renderQuiz();
     });
   });
@@ -1575,6 +1970,7 @@ function renderQuiz() {
   document.querySelector('[data-action="prev"]')?.addEventListener("click", () => {
     if (state.activeQuestion > 0) {
       state.activeQuestion -= 1;
+      writeQuizDraft();
       renderQuiz();
     }
   });
@@ -1582,8 +1978,26 @@ function renderQuiz() {
   document.querySelector('[data-action="next"]')?.addEventListener("click", () => {
     if (state.activeQuestion < state.questions.length - 1) {
       state.activeQuestion += 1;
+      writeQuizDraft();
       renderQuiz();
     }
+  });
+
+  document.querySelector('[data-action="toggle-doubtful"]')?.addEventListener("click", () => {
+    if (state.doubtfulAnswers[state.activeQuestion]) {
+      delete state.doubtfulAnswers[state.activeQuestion];
+    } else {
+      state.doubtfulAnswers[state.activeQuestion] = true;
+    }
+    writeQuizDraft();
+    renderQuiz();
+  });
+
+  document.querySelector('[data-action="toggle-auto-next"]')?.addEventListener("click", () => {
+    state.autoNextEnabled = !state.autoNextEnabled;
+    localStorage.setItem(AUTO_NEXT_KEY, String(state.autoNextEnabled));
+    writeQuizDraft();
+    renderQuiz();
   });
 
   document.querySelector('[data-action="submit"]')?.addEventListener("click", () => {
@@ -1602,9 +2016,13 @@ function renderQuiz() {
   });
 
   document.querySelector('[data-action="back-paket"]')?.addEventListener("click", () => {
-    if (!confirm("Keluar dari ujian? Jawaban saat ini tidak disimpan sebagai hasil.")) return;
+    if (!confirm("Pause dan keluar ke daftar paket? Progres saat ini akan muncul sebagai Resume.")) return;
 
-    resetQuizState();
+    writeQuizDraft();
+    stopTimer();
+    state.isPaused = true;
+    state.pausedAt = state.pausedAt || Date.now();
+    writeQuizDraft();
     state.screen = "paket";
     renderPaketSelection();
   });
@@ -1810,6 +2228,7 @@ function renderReview() {
   }
 
   const selected = state.answers[index];
+  const isDoubtful = Boolean(state.doubtfulAnswers[index]);
   const status = getReviewStatus(question, selected);
   const statusLabel = status === "correct" ? "Benar" : status === "wrong" ? "Salah" : "Kosong";
 
@@ -1832,6 +2251,7 @@ function renderReview() {
 
         <article class="review-question-card">
           <p class="question-text">${escapeHtml(question.question)}</p>
+          ${renderQuestionImage(question)}
 
           <div class="review-option-list">
             ${question.options.map((option, optionIndex) => {
@@ -1862,6 +2282,7 @@ function renderReview() {
           <div class="answer-summary">
             <span>Jawaban kamu: <b>${selected === undefined ? "Kosong" : answerIndexToLetter(selected)}</b></span>
             <span>Kunci: <b>${answerIndexToLetter(question.answer)}</b></span>
+            ${isDoubtful ? `<span>Ditandai: <b>Ragu-ragu</b></span>` : ""}
           </div>
 
           <div class="explanation-box">

@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Katalog Kost Dekat UII Terpadu</title>
+<style>
+:root{
+  --bg:#f6f7f9;
+  --surface:#ffffff;
+  --surface-2:#eef0f3;
+  --border:#e2e5ea;
+  --text:#1b1f27;
+  --text-dim:#5b6270;
+  --accent:#0d6e6e;
+  --accent-2:#0a5757;
+  --accent-soft:#e3f3f2;
+  --ok:#1a7a3c;
+  --ok-bg:#e6f5ea;
+  --warn:#9a6b00;
+  --warn-bg:#fdf1d8;
+  --bad:#b0262c;
+  --bad-bg:#fbe6e7;
+  --unk:#5b6270;
+  --unk-bg:#eceef1;
+  --shadow:0 1px 3px rgba(20,20,30,0.08), 0 6px 20px rgba(20,20,30,0.06);
+  --radius:16px;
+}
+:root[data-theme="dark"]{
+  --bg:#12151a;
+  --surface:#1a1e25;
+  --surface-2:#20252d;
+  --border:#2b313b;
+  --text:#eef0f3;
+  --text-dim:#a2a9b5;
+  --accent:#3fb8b3;
+  --accent-2:#5fd0cb;
+  --accent-soft:#123333;
+  --ok:#5fd58a;
+  --ok-bg:#123320;
+  --warn:#f0c25c;
+  --warn-bg:#3a2e0e;
+  --bad:#f28b8f;
+  --bad-bg:#3a1516;
+  --unk:#a2a9b5;
+  --unk-bg:#262b33;
+  --shadow:0 1px 3px rgba(0,0,0,0.4), 0 6px 24px rgba(0,0,0,0.35);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151a; --surface:#1a1e25; --surface-2:#20252d; --border:#2b313b;
+    --text:#eef0f3; --text-dim:#a2a9b5; --accent:#3fb8b3; --accent-2:#5fd0cb;
+    --accent-soft:#123333; --ok:#5fd58a; --ok-bg:#123320; --warn:#f0c25c; --warn-bg:#3a2e0e;
+    --bad:#f28b8f; --bad-bg:#3a1516; --unk:#a2a9b5; --unk-bg:#262b33;
+    --shadow:0 1px 3px rgba(0,0,0,0.4), 0 6px 24px rgba(0,0,0,0.35);
+  }
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.5;
+  overflow-x:hidden;
+}
+a{color:var(--accent-2);}
+button{font-family:inherit;}
+.container{max-width:1100px;margin:0 auto;padding:0 16px;}
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(6px);
+}
+.topbar-inner{
+  max-width:1100px;margin:0 auto;padding:12px 16px;
+  display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;
+}
+.brand{display:flex;flex-direction:column;gap:2px;}
+.brand strong{font-size:15px;}
+.brand span{font-size:12px;color:var(--text-dim);}
+.tabs{display:flex;gap:6px;background:var(--surface-2);padding:4px;border-radius:12px;}
+.tab-btn{
+  border:none;background:transparent;color:var(--text-dim);padding:8px 14px;border-radius:9px;
+  cursor:pointer;font-size:13px;font-weight:600;
+}
+.tab-btn.active{background:var(--accent);color:#fff;}
+.theme-btn{
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  padding:8px 10px;border-radius:10px;cursor:pointer;font-size:13px;
+}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;}
+.view{display:none;}
+.view.active{display:block;}
+
+/* ---------- Summary view ---------- */
+.disclaimer{
+  background:var(--warn-bg);border:1px solid var(--warn);color:var(--text);
+  border-radius:var(--radius);padding:14px 16px;font-size:13.5px;margin-bottom:20px;
+}
+.disclaimer b{color:var(--warn);}
+.stat-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:22px;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;box-shadow:var(--shadow);
+}
+.stat-card .num{font-size:22px;font-weight:800;color:var(--accent);}
+.stat-card .label{font-size:12px;color:var(--text-dim);margin-top:2px;}
+.section-title{font-size:17px;font-weight:800;margin:28px 0 12px;display:flex;align-items:center;gap:8px;}
+.section-sub{font-size:13px;color:var(--text-dim);margin:-8px 0 14px;}
+.reco-box{
+  background:linear-gradient(135deg,var(--accent-soft),var(--surface));
+  border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:20px;
+  box-shadow:var(--shadow);
+}
+.reco-box b{color:var(--accent-2);}
+
+.filters{
+  display:flex;flex-wrap:wrap;gap:10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;margin-bottom:16px;box-shadow:var(--shadow);
+}
+.filters label{font-size:12px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px;}
+.filters select,.filters input[type=number]{
+  padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13px;
+}
+.filters .chk{flex-direction:row;align-items:center;gap:6px;font-size:12.5px;margin-top:18px;}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);background:var(--surface);}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:13px;}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+th{background:var(--surface-2);cursor:pointer;user-select:none;font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;}
+th:hover{color:var(--accent-2);}
+tbody tr{cursor:pointer;}
+tbody tr:hover{background:var(--surface-2);}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;}
+.badge-ok{background:var(--ok-bg);color:var(--ok);}
+.badge-warn{background:var(--warn-bg);color:var(--warn);}
+.badge-bad{background:var(--bad-bg);color:var(--bad);}
+.badge-unk{background:var(--unk-bg);color:var(--unk);}
+.mini-score{font-weight:800;}
+
+.backup-list{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
+.backup-card{
+  background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius);
+  padding:14px 16px;font-size:13px;
+}
+.backup-card b{font-size:14px;}
+.backup-card .why{color:var(--bad);font-weight:600;margin-top:4px;}
+
+.catalog-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:10px;}
+.catalog-item{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;cursor:pointer;box-shadow:var(--shadow);transition:transform .12s ease;
+}
+.catalog-item:hover{transform:translateY(-2px);border-color:var(--accent);}
+.catalog-item .idx{font-size:11px;color:var(--text-dim);}
+.catalog-item .name{font-weight:800;margin:2px 0 6px;font-size:14.5px;}
+.catalog-item .meta{font-size:12px;color:var(--text-dim);display:flex;justify-content:space-between;}
+.catalog-item .score-pill{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;}
+
+/* ---------- Detail view ---------- */
+.detail-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.nav-btn{
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  padding:9px 14px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;
+  display:flex;align-items:center;gap:6px;box-shadow:var(--shadow);
+}
+.nav-btn:disabled{opacity:.4;cursor:not-allowed;}
+.nav-btn:not(:disabled):hover{border-color:var(--accent);}
+.counter{font-size:13px;color:var(--text-dim);font-weight:600;}
+.back-summary{background:none;border:none;color:var(--accent-2);cursor:pointer;font-size:13px;font-weight:700;padding:6px 0;}
+
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px;
+}
+.card-pad{padding:18px;}
+.photo-main{
+  width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--surface-2);display:block;
+}
+.photo-cap{padding:8px 16px;font-size:12px;color:var(--text-dim);border-bottom:1px solid var(--border);}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:14px 16px;}
+.gallery figure{margin:0;}
+.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);}
+.gallery figcaption{font-size:10.5px;color:var(--text-dim);margin-top:3px;text-align:center;}
+.maps-link-row{padding:0 16px 16px;}
+
+.head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+.kost-name{font-size:21px;font-weight:800;margin:0 0 4px;}
+.kost-sub{color:var(--text-dim);font-size:13px;}
+.score-badge{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:64px;height:64px;border-radius:16px;font-weight:800;
+}
+.score-badge .n{font-size:20px;line-height:1;}
+.score-badge .l{font-size:9px;text-transform:uppercase;letter-spacing:.03em;}
+
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px;}
+.info-item{background:var(--surface-2);border-radius:12px;padding:10px 12px;}
+.info-item .k{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.02em;}
+.info-item .v{font-size:14.5px;font-weight:700;margin-top:2px;}
+.info-item .v small{font-weight:500;color:var(--text-dim);font-size:11.5px;}
+
+.fac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;}
+.fac-item{
+  display:flex;align-items:flex-start;gap:10px;background:var(--surface-2);border-radius:12px;padding:10px 12px;
+}
+.fac-item .icon{font-size:18px;line-height:1;}
+.fac-item .body b{display:block;font-size:13px;}
+.fac-item .body span{font-size:11.5px;color:var(--text-dim);}
+
+.note-list{margin:0;padding-left:20px;font-size:13.5px;}
+.note-list li{margin-bottom:6px;}
+
+.action-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;}
+.act-btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:12px 10px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--text);text-decoration:none;font-weight:700;font-size:13px;
+  cursor:pointer;text-align:center;
+}
+.act-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.act-btn.wa{background:#1fae5c;border-color:#1fae5c;color:#fff;}
+.act-btn:hover{filter:brightness(1.05);}
+
+.source-list{display:flex;flex-wrap:wrap;gap:8px;}
+.source-chip{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:6px 12px;
+  font-size:12px;text-decoration:none;color:var(--text);
+}
+.source-chip:hover{border-color:var(--accent);}
+
+.score-breakdown{display:flex;flex-direction:column;gap:8px;}
+.score-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;background:var(--surface-2);padding:8px 12px;border-radius:10px;}
+.score-row .bar{flex:1;height:6px;background:var(--border);border-radius:4px;overflow:hidden;margin:0 10px;}
+.score-row .bar i{display:block;height:100%;background:var(--accent);}
+
+footer.foot{text-align:center;color:var(--text-dim);font-size:12px;padding:30px 16px;}
+
+@media (max-width:640px){
+  .kost-name{font-size:18px;}
+  table{min-width:760px;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <strong>Katalog Kost Dekat UII Terpadu</strong>
+      <span>Kaliurang KM 13,5 &middot; radius pencarian 3&ndash;5 km</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabSummaryBtn" onclick="showView('summary')">Ringkasan</button>
+        <button class="tab-btn" id="tabDetailBtn" onclick="showView('detail')">Katalog</button>
+      </div>
+      <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌓 Tema</button>
+    </div>
+  </div>
+</div>
+
+<main>
+
+<section id="view-summary" class="view active">
+
+  <div class="disclaimer">
+    <b>Catatan keterbatasan riset:</b> Data pada halaman ini dikumpulkan melalui pencarian web (Google Search) terhadap listing di Mamikos, SewaKost, Rumah123, JogjaProperty, situs resmi kost, dan konten TikTok/Instagram akun info kost Jogja pada tanggal verifikasi yang tercantum di tiap kartu. Lingkungan yang digunakan untuk menyusun katalog ini <b>tidak dapat membuka langsung halaman Google Maps atau website kost</b> (akses jaringan diblokir kebijakan sandbox), sehingga rating Google Maps, jumlah ulasan, dan sebagian foto <b>tidak dapat diverifikasi</b> dan ditandai "Belum terkonfirmasi". Jarak &amp; waktu tempuh adalah <b>estimasi berdasarkan alamat/km Jalan Kaliurang</b>, bukan hasil rute presisi &mdash; gunakan tombol "Lihat Rute" pada tiap kost untuk cek rute aktual. Semua data wajib dikonfirmasi ulang ke pengelola sebelum booking/DP.
+  </div>
+
+  <div class="stat-grid" id="statGrid"></div>
+
+  <div class="reco-box" id="recoBox"></div>
+
+  <h2 class="section-title">📋 Tabel Perbandingan Kandidat</h2>
+  <p class="section-sub">Klik header kolom untuk mengurutkan. Klik baris untuk membuka halaman detail kost.</p>
+
+  <div class="filters">
+    <label>Radius maksimal
+      <select id="fRadius">
+        <option value="5">Semua (&le;5 km)</option>
+        <option value="3">&le;3 km saja</option>
+      </select>
+    </label>
+    <label>Harga maksimal
+      <select id="fHarga">
+        <option value="2000000">&le; Rp2.000.000</option>
+        <option value="1000000">&le; Rp1.000.000</option>
+        <option value="1500000">&le; Rp1.500.000</option>
+      </select>
+    </label>
+    <label>Jenis kost
+      <select id="fJenis">
+        <option value="">Putra &amp; Campur</option>
+        <option value="Putra">Putra saja</option>
+        <option value="Campur">Campur saja</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="fWajib"> Semua fasilitas wajib terkonfirmasi</label>
+    <label class="chk"><input type="checkbox" id="fParkir"> Parkir mobil terkonfirmasi</label>
+    <label class="chk"><input type="checkbox" id="fWH"> Water heater terkonfirmasi</label>
+  </div>
+
+  <div class="table-wrap">
+    <table id="compareTable">
+      <thead>
+        <tr>
+          <th data-key="no">No</th>
+          <th data-key="nama">Nama Kost</th>
+          <th data-key="hargaBulanan">Harga</th>
+          <th data-key="jarakKm">Jarak</th>
+          <th data-key="ac">AC</th>
+          <th data-key="kamarMandiDalam">KM Dalam</th>
+          <th data-key="waterHeater">Water Heater</th>
+          <th data-key="parkirMobil">Parkir Mobil</th>
+          <th data-key="ukuranKamar">Ukuran Kamar</th>
+          <th data-key="skor">Status / Skor</th>
+        </tr>
+      </thead>
+      <tbody id="compareBody"></tbody>
+    </table>
+  </div>
+
+  <h2 class="section-title">🗂️ Kandidat Cadangan (tidak memenuhi kriteria utama)</h2>
+  <p class="section-sub">Ditampilkan terpisah dan tidak dihitung sebagai rekomendasi utama, sesuai alasan masing-masing.</p>
+  <div class="backup-list" id="backupList"></div>
+
+  <h2 class="section-title">📎 Daftar Ringkas Semua Kandidat</h2>
+  <div class="catalog-list" id="catalogList"></div>
+
+</section>
+
+<section id="view-detail" class="view">
+  <div class="detail-nav">
+    <button class="back-summary" onclick="showView('summary')">&larr; Kembali ke Ringkasan</button>
+  </div>
+  <div class="detail-nav">
+    <button class="nav-btn" id="prevBtn" onclick="goPrev()">⟵ Kost Sebelumnya</button>
+    <span class="counter" id="counterText">Kost 1 dari 1</span>
+    <button class="nav-btn" id="nextBtn" onclick="goNext()">Kost Berikutnya ⟶</button>
+  </div>
+  <div id="detailContent"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  Katalog ini dibuat otomatis dari hasil riset publik. Selalu verifikasi ulang ke pengelola kost sebelum membayar deposit/DP.
+</footer>
+
+<script>
+const UII_ADDRESS = "Kampus Terpadu Universitas Islam Indonesia, Jl. Kaliurang KM 14,5, Sleman, Yogyakarta";
+const BUDGET_MAX = 2000000;
+const RADIUS_MAX = 5;
+
+const STATUS_ICON = {
+  "terkonfirmasi": {icon:"✅", cls:"ok", label:"Terkonfirmasi"},
+  "kemungkinan tersedia": {icon:"⚠️", cls:"warn", label:"Kemungkinan tersedia"},
+  "belum terkonfirmasi": {icon:"⚠️", cls:"warn", label:"Belum terkonfirmasi"},
+  "tidak tersedia": {icon:"❌", cls:"bad", label:"Tidak tersedia"}
+};
+
+function buildMapsUrl(nama, alamat){
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nama + ", " + alamat);
+}
+function buildDirectionsUrl(alamat){
+  return "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(UII_ADDRESS) +
+         "&destination=" + encodeURIComponent(alamat) + "&travelmode=driving";
+}
+function buildWaUrl(nomor, nama){
+  const digits = String(nomor).replace(/[^0-9]/g,"").replace(/^0/,"62");
+  return "https://wa.me/" + digits + "?text=" + encodeURIComponent("Halo, saya ingin menanyakan ketersediaan kamar di " + nama + " untuk mulai 17 Agustus 2026 selama 6 bulan.");
+}
+function buildTelUrl(nomor){
+  return "tel:" + String(nomor).replace(/[^0-9+]/g,"");
+}
+function rupiah(n){
+  if(!n && n!==0) return "Belum terkonfirmasi";
+  return "Rp" + Number(n).toLocaleString("id-ID");
+}
+
+const VERIF_DATE = "15 Juli 2026";
+
+function fotoSet(kode){
+  return [
+    {file:"images/kost-"+kode+"-utama.jpg", cap:"Foto utama / tampak depan bangunan"},
+    {file:"images/kost-"+kode+"-kamar.jpg", cap:"Foto kamar tidur"},
+    {file:"images/kost-"+kode+"-kamar-mandi.jpg", cap:"Foto kamar mandi dalam"},
+    {file:"images/kost-"+kode+"-bangunan.jpg", cap:"Foto bangunan / area umum"},
+    {file:"images/kost-"+kode+"-parkir.jpg", cap:"Foto area parkir"},
+    {file:"images/kost-"+kode+"-akses-jalan.jpg", cap:"Foto akses jalan menuju kost"}
+  ];
+}
+
+const kostData = [
+{
+  kode:"01", nama:"Kost Putra Adhiwangsa", jenis:"Putra",
+  hargaBulanan:750000,
+  hargaCatatan:"Rp750.000 adalah harga \"mulai dari\" yang tercantum di listing (kemungkinan tipe kamar standar). Harga pasti untuk kamar ber-AC + water heater belum terkonfirmasi dan wajib ditanyakan langsung.",
+  alamat:"Jl. Nglanjaran Gg. Durian No.126B, RT.09/RW.17, Candirejo, Sardonoharjo, Kec. Ngaglik, Kabupaten Sleman, DIY 55581",
+  jarakKm:0.4, jarakCatatan:"Sumber menyebut \"±200 meter dari kampus UII\". Estimasi kasar, bukan hasil rute Google Maps.",
+  waktuMotor:"± 3–5 menit (estimasi)", waktuMobil:"± 5–8 menit (estimasi, via gang)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"085729557789", telepon:"085729557789",
+  fasilitas:{
+    ac:"terkonfirmasi", acNote:"AC unit disebut sebagai fasilitas kamar di semua listing.",
+    kamarMandiDalam:"terkonfirmasi", kamarMandiDalamNote:"Kamar mandi dalam pribadi disebut eksplisit.",
+    waterHeater:"terkonfirmasi", waterHeaterTipe:"pribadi", waterHeaterNote:"Water heater dicantumkan sebagai fasilitas dalam kamar (tipe pribadi), namun belum dikonfirmasi apakah tersedia di semua tipe kamar atau hanya tipe tertentu.",
+    parkirMobil:"belum terkonfirmasi", parkirMobilNote:"Listing hanya menyebut \"parkir motor dan sepeda\". Tidak ada pernyataan eksplisit bahwa mobil dapat parkir/masuk area kost.",
+    aksesMobil:"belum terkonfirmasi", aksesMobilNote:"Alamat berada di gang (Gg. Durian); lebar gang untuk mobil belum dikonfirmasi.",
+    ukuranKamar:"belum terkonfirmasi", ukuranKamarNote:"Ukuran kamar dalam meter tidak dicantumkan di sumber manapun."
+  },
+  fasilitasLain:{
+    kasur:"terkonfirmasi", lemari:"terkonfirmasi", mejaBelajar:"belum terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"belum terkonfirmasi", cctv:"terkonfirmasi",
+    akses24Jam:"terkonfirmasi", listrikTermasuk:"terkonfirmasi", airTermasuk:"terkonfirmasi"
+  },
+  biaya:{listrik:"Gratis / termasuk (menurut listing)", air:"Gratis / termasuk (menurut listing)", parkir:"Belum terkonfirmasi, kemungkinan termasuk", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:[
+    "Konfirmasi harga pasti kamar tipe AC + water heater (harga Rp750rb kemungkinan tipe dasar).",
+    "Tanyakan apakah gang menuju kost bisa dilalui mobil untuk antar-jemput barang."
+  ],
+  sumber:[
+    {label:"Djuragan Kamar", url:"https://djuragankamar.com/penginapan/kost-putra-adhiwangsa_62"},
+    {label:"Situs resmi (Google Business Site)", url:"https://kost-adhiwangsa.business.site/"},
+    {label:"BookingKost.com", url:"https://bookingkost.com/listing/kost-putra-adhiwangsa/"}
+  ]
+},
+{
+  kode:"02", nama:"Kost Putra Arjuna 1", jenis:"Putra",
+  hargaBulanan:1400000, hargaCatatan:"Harga sesuai postingan sumber, per kamar, di luar token listrik.",
+  alamat:"Ngangkruk RT.05/RW.15, Jl. Mbah Drono Gg. Mbah Drono No.10, Candirejo, Sardonoharjo, Kec. Ngaglik, Kabupaten Sleman, DIY",
+  jarakKm:1.8, jarakCatatan:"Sumber menyebut \"±6 menit dari UII\" naik motor. Dikonversi kasar menjadi estimasi ±1,5–2 km.",
+  waktuMotor:"± 6 menit (klaim sumber)", waktuMobil:"± 8–10 menit (estimasi)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"085702392175", telepon:"085702392175",
+  fasilitas:{
+    ac:"terkonfirmasi", acNote:"AC dicantumkan sebagai fasilitas kamar.",
+    kamarMandiDalam:"terkonfirmasi", kamarMandiDalamNote:"Kamar mandi dalam disebut eksplisit.",
+    waterHeater:"belum terkonfirmasi", waterHeaterTipe:"belum terkonfirmasi", waterHeaterNote:"Water heater tidak disebutkan dalam daftar fasilitas sumber — perlu ditanyakan langsung.",
+    parkirMobil:"terkonfirmasi", parkirMobilNote:"Sumber menyebut eksplisit \"parkir motor mobil luas\".",
+    aksesMobil:"kemungkinan tersedia", aksesMobilNote:"Karena tersedia parkir mobil di lokasi, akses jalan kemungkinan bisa dilalui mobil, namun lebar gang (Gg. Mbah Drono) belum dikonfirmasi langsung.",
+    ukuranKamar:"terkonfirmasi", ukuranKamarNote:"Kamar berukuran 3 × 5,5 meter (melebihi syarat minimal 3 × 4 m)."
+  },
+  fasilitasLain:{
+    kasur:"terkonfirmasi", lemari:"terkonfirmasi", mejaBelajar:"terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"belum terkonfirmasi", cctv:"terkonfirmasi",
+    akses24Jam:"belum terkonfirmasi", listrikTermasuk:"tidak tersedia", airTermasuk:"belum terkonfirmasi"
+  },
+  biaya:{listrik:"Token per kamar, di luar harga sewa", air:"Belum terkonfirmasi", parkir:"Belum terkonfirmasi, kemungkinan termasuk", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:["Tanyakan status water heater — tidak disebut di sumber manapun.","Konfirmasi apakah mobil pribadi bisa masuk sampai depan kost."],
+  sumber:[{label:"TikTok @infokost.jogja", url:"https://www.tiktok.com/@infokost.jogja/video/7365026032333737221"}]
+},
+{
+  kode:"03", nama:"Wismara Kos Exclusive", jenis:"Putra",
+  hargaBulanan:1500000, hargaCatatan:"Tersedia 2 tipe kamar: Rp1.500.000 dan Rp1.700.000/bulan. Nilai Rp1.500.000 (tipe termurah) dipakai untuk perbandingan.",
+  alamat:"Candi 3, RT.06/RW.07, Sardonoharjo, Kec. Ngaglik, Kabupaten Sleman, DIY",
+  jarakKm:1.5, jarakCatatan:"Sumber hanya menyebut \"dekat kampus UII\" tanpa jarak/menit spesifik. Estimasi berdasarkan wilayah Sardonoharjo.",
+  waktuMotor:"± 5–8 menit (estimasi)", waktuMobil:"± 8–12 menit (estimasi)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"081310800900", telepon:"081310800900",
+  fasilitas:{
+    ac:"terkonfirmasi", acNote:"AC dicantumkan di fasilitas kamar.",
+    kamarMandiDalam:"belum terkonfirmasi", kamarMandiDalamNote:"Tidak disebutkan eksplisit \"kamar mandi dalam\" pada listing, hanya fasilitas kamar umum. Perlu konfirmasi.",
+    waterHeater:"terkonfirmasi", waterHeaterTipe:"pribadi", waterHeaterNote:"Water heater disebut sebagai fasilitas tiap kamar.",
+    parkirMobil:"belum terkonfirmasi", parkirMobilNote:"Sumber hanya menyebut \"parkir motor\" pada fasilitas bersama, tidak ada penyebutan mobil.",
+    aksesMobil:"belum terkonfirmasi", aksesMobilNote:"Belum ada informasi lebar akses jalan.",
+    ukuranKamar:"belum terkonfirmasi", ukuranKamarNote:"Ukuran kamar tidak dicantumkan."
+  },
+  fasilitasLain:{
+    kasur:"terkonfirmasi", lemari:"terkonfirmasi", mejaBelajar:"terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"belum terkonfirmasi", cctv:"terkonfirmasi",
+    akses24Jam:"tidak tersedia", listrikTermasuk:"belum terkonfirmasi", airTermasuk:"terkonfirmasi"
+  },
+  biaya:{listrik:"Belum terkonfirmasi", air:"Free air galon bersama disebutkan, biaya air kamar mandi belum terkonfirmasi", parkir:"Belum terkonfirmasi", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:["Konfirmasi apakah kamar mandi benar-benar di dalam kamar (bukan kamar mandi luar bersama).","Tanyakan apakah parkir mobil tersedia — sumber hanya menyebut parkir motor.","Aturan kost: dilarang bawa tamu menginap tanpa izin & jam kunjungan 06.00–22.00."],
+  sumber:[{label:"TikTok @infokost.jogja", url:"https://www.tiktok.com/@infokost.jogja/video/7438889709591465272"}]
+},
+{
+  kode:"04", nama:"Omahloka 2 (Kost Putra Eksklusif)", jenis:"Putra",
+  hargaBulanan:1600000, hargaCatatan:"Rp1.600.000/bulan belum termasuk listrik (token per kamar).",
+  alamat:"Jl. Kaliurang Km.12, Sleman, DIY (nomor bangunan spesifik tidak tercantum di sumber)",
+  jarakKm:2.6, jarakCatatan:"Alamat di Jl. Kaliurang Km.12, sedangkan Kampus Terpadu UII di Km 14,5 — estimasi jarak susur jalan utama ±2,5–3 km.",
+  waktuMotor:"± 5 menit (klaim sumber)", waktuMobil:"± 8–10 menit (estimasi)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"085226892992", telepon:"085226892992",
+  fasilitas:{
+    ac:"terkonfirmasi", acNote:"AC disebut eksplisit pada fasilitas kamar.",
+    kamarMandiDalam:"terkonfirmasi", kamarMandiDalamNote:"Kamar mandi dalam disebut eksplisit.",
+    waterHeater:"terkonfirmasi", waterHeaterTipe:"pribadi", waterHeaterNote:"Water heater tercantum sebagai fasilitas kamar.",
+    parkirMobil:"kemungkinan tersedia", parkirMobilNote:"Sumber menyebut \"parkiran luas dengan kanopi\" tanpa menegaskan kata \"mobil\" secara eksplisit.",
+    aksesMobil:"kemungkinan tersedia", aksesMobilNote:"Berlokasi langsung di Jl. Kaliurang (jalan utama), kemungkinan besar dapat dilalui mobil, namun belum ada pernyataan eksplisit dari pengelola.",
+    ukuranKamar:"belum terkonfirmasi", ukuranKamarNote:"Ukuran kamar tidak dicantumkan di sumber."
+  },
+  fasilitasLain:{
+    kasur:"terkonfirmasi", lemari:"belum terkonfirmasi", mejaBelajar:"terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"belum terkonfirmasi", cctv:"terkonfirmasi",
+    akses24Jam:"belum terkonfirmasi", listrikTermasuk:"tidak tersedia", airTermasuk:"belum terkonfirmasi"
+  },
+  biaya:{listrik:"Token per kamar, TIDAK termasuk harga sewa (dikonfirmasi sumber)", air:"Belum terkonfirmasi", parkir:"Belum terkonfirmasi, kemungkinan termasuk", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:["Pastikan apakah \"parkiran luas dengan kanopi\" benar-benar bisa memuat mobil pribadi, bukan hanya motor.","Tanyakan alamat lengkap/patokan karena nomor bangunan tidak tercantum di sumber."],
+  sumber:[{label:"TikTok @infokost.jogja", url:"https://www.tiktok.com/@infokost.jogja/video/7387694323875204358"}]
+},
+{
+  kode:"05", nama:"Hallstatt Kost Eksklusif — UII Jakal Atas", jenis:"Campur",
+  hargaBulanan:1800000, hargaCatatan:"Harga mulai Rp1.800.000/bulan untuk tipe Superior. Tipe Deluxe kemungkinan lebih mahal dan berpotensi melebihi budget — perlu konfirmasi.",
+  alamat:"Jl. Ps. Setom, Candi Karang, Sardonoharjo, Kec. Ngaglik, Kabupaten Sleman, DIY 55581",
+  jarakKm:1.7, jarakCatatan:"Materi promosi menyebut \"tinggal jalan kaki\" ke kampus UII. Estimasi kasar ±1,5–2 km karena \"jalan kaki\" pada materi pemasaran sering berarti dekat, bukan benar-benar dalam radius jalan kaki nyaman.",
+  waktuMotor:"± 5 menit (estimasi)", waktuMobil:"± 7–10 menit (estimasi)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"081391772583", telepon:"081391772583",
+  fasilitas:{
+    ac:"terkonfirmasi", acNote:"AC Gree dicantumkan sebagai fasilitas standar tiap kamar.",
+    kamarMandiDalam:"terkonfirmasi", kamarMandiDalamNote:"Kamar mandi dalam disebutkan eksplisit di seluruh materi promosi.",
+    waterHeater:"terkonfirmasi", waterHeaterTipe:"pribadi", waterHeaterNote:"Water heater 24 jam disebut sebagai fasilitas dalam kamar.",
+    parkirMobil:"terkonfirmasi", parkirMobilNote:"Situs resmi menyebut eksplisit \"parkir motor dan mobil yang aman\".",
+    aksesMobil:"kemungkinan tersedia", aksesMobilNote:"Karena parkir mobil tersedia di lokasi, akses jalan kemungkinan besar bisa dilalui mobil, namun kondisi jalan Ps. Setom belum dikonfirmasi langsung.",
+    ukuranKamar:"belum terkonfirmasi", ukuranKamarNote:"Ukuran kamar dalam meter tidak dicantumkan; hanya disebut tipe Superior (1 orang) dan Deluxe (2 orang)."
+  },
+  fasilitasLain:{
+    kasur:"terkonfirmasi", lemari:"terkonfirmasi", mejaBelajar:"belum terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"belum terkonfirmasi", cctv:"terkonfirmasi",
+    akses24Jam:"terkonfirmasi", listrikTermasuk:"belum terkonfirmasi", airTermasuk:"belum terkonfirmasi"
+  },
+  biaya:{listrik:"Belum terkonfirmasi (situs mengklaim \"tanpa biaya tersembunyi\" namun rincian tidak ditemukan)", air:"Belum terkonfirmasi", parkir:"Belum terkonfirmasi, kemungkinan termasuk", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:["Klarifikasi apakah unit di alamat ini benar-benar kost campur atau ada pemisahan lantai/lorong putra-putri.","Tanyakan rincian biaya listrik & air karena situs hanya menyebut klaim umum \"tanpa biaya tersembunyi\".","Konfirmasi ukuran kamar pasti dalam meter."],
+  sumber:[
+    {label:"hallstattkost.com — UII Jakal Atas", url:"https://hallstattkost.com/uii-jakal-atas-kost-eksklusif-tinggal-jalan-kaki-kuliah-jadi-makin-santai"},
+    {label:"hallstattkost.com — Fasilitas & pembayaran", url:"https://hallstattkost.com/pembayaran"}
+  ]
+},
+{
+  kode:"06", nama:"Kiara Co-Living", jenis:"Putra",
+  hargaBulanan:1850000, hargaCatatan:"Harga start Rp1.850.000 s/d Rp2.500.000 tergantung tipe kamar (deluxe/pavilion/balcony). Hanya tipe termurah (Rp1.850.000) yang masih di dalam budget Rp2.000.000 — tipe lain melebihi budget.",
+  alamat:"Jl. Turgo-Barisan, Harjobinangun, Pakem, Kabupaten Sleman, DIY",
+  jarakKm:1.9, jarakCatatan:"Sumber menyebut \"5 menit ke Kampus UII Terpadu\" dan \"1 menit ke Taman Lestari UII\". Estimasi kasar ±1,5–2,5 km.",
+  waktuMotor:"± 5 menit (klaim sumber)", waktuMobil:"± 8–10 menit (estimasi)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"085930040033", telepon:"085930040033",
+  fasilitas:{
+    ac:"terkonfirmasi", acNote:"AC dicantumkan sebagai fasilitas kamar.",
+    kamarMandiDalam:"terkonfirmasi", kamarMandiDalamNote:"Kamar mandi dalam disebut eksplisit.",
+    waterHeater:"terkonfirmasi", waterHeaterTipe:"pribadi", waterHeaterNote:"Water heater tercantum sebagai fasilitas kamar.",
+    parkirMobil:"terkonfirmasi", parkirMobilNote:"Sumber menyebut eksplisit \"parkir motor dan mobil\".",
+    aksesMobil:"kemungkinan tersedia", aksesMobilNote:"Karena tersedia parkir mobil, akses jalan kemungkinan bisa dilalui mobil; kondisi Jl. Turgo-Barisan belum dikonfirmasi langsung.",
+    ukuranKamar:"belum terkonfirmasi", ukuranKamarNote:"Ukuran kamar tidak dicantumkan dalam meter."
+  },
+  fasilitasLain:{
+    kasur:"terkonfirmasi", lemari:"terkonfirmasi", mejaBelajar:"belum terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"belum terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"belum terkonfirmasi", cctv:"terkonfirmasi",
+    akses24Jam:"belum terkonfirmasi", listrikTermasuk:"tidak tersedia", airTermasuk:"belum terkonfirmasi"
+  },
+  biaya:{listrik:"Token per kamar, di luar harga sewa", air:"Belum terkonfirmasi", parkir:"Belum terkonfirmasi, kemungkinan termasuk", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:["Pastikan tipe kamar mana yang harganya Rp1.850.000 (bukan tipe deluxe/pavilion/balcony yang lebih mahal).","Konfirmasi ukuran kamar minimal 3×4 m."],
+  sumber:[{label:"TikTok @infokost.jogja", url:"https://www.tiktok.com/@infokost.jogja/video/7497535487800790279"}]
+},
+{
+  kode:"07", nama:"Kost Putra Pak Bakir (UII Jakal Atas)", jenis:"Putra",
+  hargaBulanan:1100000, hargaCatatan:"Rp1.100.000/bulan sesuai listing agregator properti.",
+  alamat:"Jl. Kaliurang KM 13,5, Jl. Mbah Drono RT.05/RW.15, Ngangkruk, Sardonoharjo, Kec. Ngaglik, Kabupaten Sleman, DIY",
+  jarakKm:1.6, jarakCatatan:"Berada di area Ngangkruk/Mbah Drono, klaster yang sama dengan Kost Arjuna. Estimasi kasar ±1,5–2 km.",
+  waktuMotor:"± 5–6 menit (estimasi)", waktuMobil:"± 8–10 menit (estimasi)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"081392606080", telepon:"081392606080",
+  fasilitas:{
+    ac:"terkonfirmasi", acNote:"AC disebut eksplisit di beberapa listing.",
+    kamarMandiDalam:"terkonfirmasi", kamarMandiDalamNote:"Kamar mandi dalam disebut eksplisit (closet duduk & shower).",
+    waterHeater:"belum terkonfirmasi", waterHeaterTipe:"belum terkonfirmasi", waterHeaterNote:"Tidak ada penyebutan water heater di listing manapun yang ditemukan — wajib ditanyakan.",
+    parkirMobil:"terkonfirmasi", parkirMobilNote:"Salah satu listing agregator menyebut eksplisit \"parkir motor, parkir mobil\".",
+    aksesMobil:"kemungkinan tersedia", aksesMobilNote:"Karena parkir mobil tersedia, akses jalan kemungkinan bisa dilalui mobil, namun belum dikonfirmasi langsung ke pengelola.",
+    ukuranKamar:"belum terkonfirmasi", ukuranKamarNote:"Ukuran kamar tidak dicantumkan."
+  },
+  fasilitasLain:{
+    kasur:"terkonfirmasi", lemari:"terkonfirmasi", mejaBelajar:"belum terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"kemungkinan tersedia", cctv:"belum terkonfirmasi",
+    akses24Jam:"belum terkonfirmasi", listrikTermasuk:"belum terkonfirmasi", airTermasuk:"terkonfirmasi"
+  },
+  biaya:{listrik:"Belum terkonfirmasi", air:"Disebut termasuk (\"air minum\" pada fasilitas bersama) — perlu klarifikasi apakah mencakup air kamar mandi", parkir:"Belum terkonfirmasi, kemungkinan termasuk", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:["Water heater tidak disebut di sumber manapun — tanyakan langsung sebelum booking.","Konfirmasi ukuran kamar dan apakah listrik termasuk harga sewa."],
+  sumber:[
+    {label:"Realoka.com", url:"https://www.realoka.com/408069-kost-pak-bakir-ngangkruk-kost-putra-dekat-kampus-uii"},
+    {label:"SewaKost.com", url:"https://www.sewakost.com/kost-jogja/kost-sleman/kost-putra-uii-jakal-atas-kost-pak-bakir-143044.html"},
+    {label:"RumahPropertiGratis.com", url:"https://www.rumahpropertigratis.com/properti/kost-putra-uii-terpadu-jogja-kost-pak-bakir/0012206"}
+  ]
+},
+{
+  kode:"08", nama:"Kost Putra Griya Kencana", jenis:"Putra",
+  hargaBulanan:800000, hargaCatatan:"Rp800.000/bulan atau Rp8.000.000/tahun sesuai listing.",
+  alamat:"Jl. Cendana RT.13/RW.06, Candiwinangun, Sardonoharjo, Kec. Ngaglik, Kabupaten Sleman, DIY",
+  mapsUrlOverride:"https://g.co/kgs/uHu69B",
+  jarakKm:1.4, jarakCatatan:"Listing hanya menyebut \"Dekat UII Pusat Jalan Kaliurang\" tanpa jarak/menit spesifik. Estimasi kasar berdasarkan wilayah Candiwinangun.",
+  waktuMotor:"± 5–7 menit (estimasi)", waktuMobil:"± 8–10 menit (estimasi)",
+  rating:null, jumlahUlasan:null,
+  whatsapp:"081261952887", telepon:"081261952887",
+  fasilitas:{
+    ac:"belum terkonfirmasi", acNote:"AC TIDAK disebutkan sama sekali dalam daftar fasilitas listing sumber. Ini adalah fasilitas wajib yang belum bisa dipastikan tersedia — wajib ditanyakan sebelum dipertimbangkan lebih lanjut.",
+    kamarMandiDalam:"terkonfirmasi", kamarMandiDalamNote:"Kamar mandi dalam ukuran 1,5 × 2 m disebut eksplisit.",
+    waterHeater:"belum terkonfirmasi", waterHeaterTipe:"belum terkonfirmasi", waterHeaterNote:"Tidak disebutkan dalam listing.",
+    parkirMobil:"terkonfirmasi", parkirMobilNote:"Listing menyebut eksplisit \"parkir luas bisa motor dan mobil\".",
+    aksesMobil:"kemungkinan tersedia", aksesMobilNote:"Karena ada parkir mobil di lokasi, akses jalan kemungkinan bisa dilalui mobil.",
+    ukuranKamar:"terkonfirmasi", ukuranKamarNote:"Ukuran kamar 3 × 4 meter disebutkan eksplisit dan sesuai persis syarat minimal."
+  },
+  fasilitasLain:{
+    kasur:"tidak tersedia", lemari:"belum terkonfirmasi", mejaBelajar:"belum terkonfirmasi", wifi:"terkonfirmasi",
+    dapur:"terkonfirmasi", laundry:"belum terkonfirmasi", penjagaKost:"belum terkonfirmasi", cctv:"terkonfirmasi",
+    akses24Jam:"belum terkonfirmasi", listrikTermasuk:"belum terkonfirmasi", airTermasuk:"terkonfirmasi"
+  },
+  biaya:{listrik:"Belum terkonfirmasi", air:"Gratis / termasuk (disebut \"free air\")", parkir:"Belum terkonfirmasi, kemungkinan termasuk", deposit:"Belum terkonfirmasi"},
+  catatanTambahan:[
+    "PENTING: listing menyebut kamar \"kosongan\" — kemungkinan tanpa kasur/perabot, dan AC tidak disebutkan sama sekali. Wajib dikonfirmasi sebelum mempertimbangkan kost ini lebih lanjut.",
+    "Tanyakan apakah unit AC bisa dipasang/sudah tersedia, serta status water heater."
+  ],
+  sumber:[{label:"TikTok @infokost.jogja", url:"https://www.tiktok.com/@infokost.jogja/video/7307175250469457158"}]
+}
+];
+
+const kostCadangan = [
+  {
+    nama:"Raudah Kost Eksklusif", alasan:"Alamat di Tambak Bayan, Babarsari, Catur Tunggal, Depok, Sleman — di luar radius 5 km dari Kampus Terpadu UII Kaliurang KM 14,5 (Babarsari berada di sisi timur kota, diperkirakan >8 km garis lurus). Melanggar syarat radius pencarian.",
+    sumber:[{label:"Hasil pencarian gabungan kost dekat UII", url:"https://www.google.com/search?q=Raudah+Kost+Eksklusif+Babarsari"}]
+  },
+  {
+    nama:"Canela Living", alasan:"Merupakan kost putri (khusus perempuan) sesuai listing sumber — tidak memenuhi syarat jenis kost (putra/campur saja). Lokasi di Condong Catur juga berada di luar radius 3–5 km dari UII Terpadu.",
+    sumber:[{label:"Hasil pencarian kost campur dekat UII", url:"https://www.google.com/search?q=Canela+Living+Condong+Catur+kost+putri"}]
+  },
+  {
+    nama:"Griya Permata Syariah", alasan:"Jenis kelamin penghuni (putra/putri/campur) tidak dapat dipastikan dari sumber yang ditemukan — nama \"Syariah\" pada beberapa kost di Yogyakarta identik dengan pemisahan ketat/khusus putri, sehingga tidak dimasukkan sebagai rekomendasi utama sampai dikonfirmasi bukan kost putri.",
+    sumber:[{label:"Hasil pencarian kost campur dekat UII (Griya Permata Syariah by Cirlotrip)", url:"https://www.google.com/search?q=Griya+Permata+Syariah+Cirlotrip+UII"}]
+  },
+  {
+    nama:"Kost Exclusive 16 Kamar (Candisari, Jl. Kaliurang KM 13)", alasan:"Listing ditemukan di situs properti DIJUAL (JogjaProperty.com), bukan platform sewa kamar per bulan. Kontak yang tersedia kemungkinan adalah agen penjualan properti, bukan pengelola operasional kost, serta jenis kelamin penghuni tidak dicantumkan. Status penerimaan penyewa baru tidak dapat dipastikan.",
+    sumber:[{label:"JogjaProperty.com", url:"https://jogjaproperty.com/property/kost-exclusive-16-kamar-dekat-uii-di-candisari-jl-kaliurang-km-13/"}]
+  },
+  {
+    nama:"Kost Eksklusif 14 Kamar (Jakal KM 13,5)", alasan:"Listing ditemukan di situs properti DIJUAL (Rumah123), harga sewa kamar disebut Rp1,9–2,2 juta yang sebagian melebihi budget Rp2.000.000, jenis kelamin penghuni tidak dicantumkan, dan kontak yang tersedia kemungkinan agen penjualan properti, bukan pengelola sewa harian/bulanan.",
+    sumber:[{label:"Rumah123.com", url:"https://www.rumah123.com/properti/sleman-ngaglik/kost-eksklusif-14-kamar-dekat-kampus-uii-jakal-hos40487033/"}]
+  }
+];
+
+function fasilitasWajibList(k){
+  return [
+    {key:"ac", label:"AC", icon:"❄️", status:k.fasilitas.ac, note:k.fasilitas.acNote},
+    {key:"kamarMandiDalam", label:"Kamar mandi dalam", icon:"🚿", status:k.fasilitas.kamarMandiDalam, note:k.fasilitas.kamarMandiDalamNote},
+    {key:"waterHeater", label:"Water heater ("+ (k.fasilitas.waterHeaterTipe||"belum terkonfirmasi") +")", icon:"🔥", status:k.fasilitas.waterHeater, note:k.fasilitas.waterHeaterNote},
+    {key:"parkirMobil", label:"Parkir mobil (penghuni tetap)", icon:"🚗", status:k.fasilitas.parkirMobil, note:k.fasilitas.parkirMobilNote},
+    {key:"aksesMobil", label:"Akses jalan dilalui mobil", icon:"🛣️", status:k.fasilitas.aksesMobil, note:k.fasilitas.aksesMobilNote},
+    {key:"ukuranKamar", label:"Ukuran kamar ≥ 3×4 m", icon:"📐", status:k.fasilitas.ukuranKamar, note:k.fasilitas.ukuranKamarNote}
+  ];
+}
+function fasilitasLainList(k){
+  const L = k.fasilitasLain;
+  return [
+    {label:"Kasur", icon:"🛏️", status:L.kasur},
+    {label:"Lemari", icon:"🚪", status:L.lemari},
+    {label:"Meja belajar", icon:"📚", status:L.mejaBelajar},
+    {label:"Wi-Fi", icon:"📶", status:L.wifi},
+    {label:"Dapur", icon:"🍳", status:L.dapur},
+    {label:"Laundry", icon:"🧺", status:L.laundry},
+    {label:"Penjaga kost", icon:"🧑‍💼", status:L.penjagaKost},
+    {label:"CCTV", icon:"📹", status:L.cctv},
+    {label:"Akses 24 jam", icon:"🔑", status:L.akses24Jam},
+    {label:"Listrik termasuk", icon:"💡", status:L.listrikTermasuk},
+    {label:"Air termasuk", icon:"🚰", status:L.airTermasuk}
+  ];
+}
+
+function facilityWeight(status){
+  if(status==="terkonfirmasi") return 1;
+  if(status==="kemungkinan tersedia") return 0.6;
+  if(status==="belum terkonfirmasi") return 0.3;
+  return 0;
+}
+
+function computeSkor(k){
+  let jarakPts;
+  if(k.jarakKm<=1) jarakPts=25;
+  else if(k.jarakKm<=2) jarakPts=21;
+  else if(k.jarakKm<=3) jarakPts=17;
+  else if(k.jarakKm<=4) jarakPts=11;
+  else if(k.jarakKm<=5) jarakPts=6;
+  else jarakPts=0;
+
+  let hargaPts;
+  if(k.hargaBulanan<=900000) hargaPts=20;
+  else if(k.hargaBulanan<=1200000) hargaPts=18;
+  else if(k.hargaBulanan<=1500000) hargaPts=15;
+  else if(k.hargaBulanan<=1800000) hargaPts=11;
+  else if(k.hargaBulanan<=2000000) hargaPts=7;
+  else hargaPts=0;
+
+  const wajib = fasilitasWajibList(k);
+  const perItem = 35/wajib.length;
+  let fasPts = 0;
+  wajib.forEach(f=>{ fasPts += perItem*facilityWeight(f.status); });
+  fasPts = Math.round(fasPts);
+
+  let ratingPts;
+  if(k.rating){ ratingPts = Math.round((k.rating/5)*7 + (k.jumlahUlasan>20?3: k.jumlahUlasan>5?1.5:0)); }
+  else { ratingPts = 3; }
+  ratingPts = Math.min(10, ratingPts);
+
+  let infoPts = 0;
+  if(k.whatsapp || k.telepon) infoPts += 4;
+  if(k.sumber && k.sumber.length>=2) infoPts += 3; else if(k.sumber && k.sumber.length===1) infoPts += 1.5;
+  if(k.alamat && k.alamat.length>40) infoPts += 3;
+  infoPts = Math.round(Math.min(10,infoPts));
+
+  const total = Math.round(jarakPts+hargaPts+fasPts+ratingPts+infoPts);
+  const adaFasilitasTidakTersedia = wajib.some(f=>f.status==="tidak tersedia");
+  const fasilitasCukupLengkap = fasPts >= 28; /* setara ~5/6 fasilitas wajib terkonfirmasi penuh */
+  let label, cls;
+  if(adaFasilitasTidakTersedia){ label="Tidak sesuai"; cls="bad"; }
+  else if(total>=80 && fasilitasCukupLengkap){label="Sangat direkomendasikan";cls="ok";}
+  else if(total>=60){label="Layak dipertimbangkan";cls="warn";}
+  else if(total>=40){label="Perlu verifikasi lebih lanjut";cls="warn";}
+  else {label="Tidak sesuai";cls="bad";}
+
+  return {total, label, cls, breakdown:[
+    {name:"Jarak dari kampus", pts:jarakPts, max:25, detail:k.jarakKm+" km (estimasi)"},
+    {name:"Harga sewa", pts:hargaPts, max:20, detail:rupiah(k.hargaBulanan)+"/bulan"},
+    {name:"Kelengkapan fasilitas wajib", pts:fasPts, max:35, detail:wajib.filter(f=>f.status==="terkonfirmasi").length+"/"+wajib.length+" terkonfirmasi penuh"},
+    {name:"Rating & ulasan Google Maps", pts:ratingPts, max:10, detail: k.rating? (k.rating+"★, "+k.jumlahUlasan+" ulasan") : "Belum terkonfirmasi (skor netral-rendah)"},
+    {name:"Kelengkapan info & kemudahan kontak", pts:infoPts, max:10, detail:(k.sumber?k.sumber.length:0)+" sumber, kontak "+(k.whatsapp?"tersedia":"belum ada")}
+  ]};
+}
+
+kostData.forEach(k=>{ const s = computeSkor(k); k.skor = s.total; k.skorLabel = s.label; k.skorCls = s.cls; k.skorBreakdown = s.breakdown; });
+
+let filteredData = kostData.slice();
+let currentIndex = 0;
+let currentSort = {key:null, dir:1};
+
+function countWajibTerkonfirmasi(k){
+  return fasilitasWajibList(k).every(f=>f.status==="terkonfirmasi");
+}
+
+function renderStats(){
+  const dalam3 = kostData.filter(k=>k.jarakKm<=3).length;
+  const antara35 = kostData.filter(k=>k.jarakKm>3 && k.jarakKm<=5).length;
+  const semuaWajib = kostData.filter(countWajibTerkonfirmasi).length;
+  const perluVerif = kostData.length - semuaWajib;
+  const hargaMin = Math.min(...kostData.map(k=>k.hargaBulanan));
+  const hargaMax = Math.max(...kostData.map(k=>k.hargaBulanan));
+  const jarakMin = Math.min(...kostData.map(k=>k.jarakKm));
+  const best = kostData.slice().sort((a,b)=>b.skor-a.skor)[0];
+
+  const stats = [
+    {num:kostData.length+kostCadangan.length, label:"Total kandidat ditemukan"},
+    {num:dalam3, label:"Dalam radius ≤3 km"},
+    {num:antara35, label:"Dalam radius 3–5 km"},
+    {num:semuaWajib, label:"Fasilitas wajib terkonfirmasi penuh"},
+    {num:perluVerif, label:"Masih perlu verifikasi lanjutan"},
+    {num:rupiah(hargaMin), label:"Harga termurah"},
+    {num:rupiah(hargaMax), label:"Harga tertinggi"},
+    {num:jarakMin+" km", label:"Jarak terdekat (estimasi)"}
+  ];
+  document.getElementById("statGrid").innerHTML = stats.map(s=>
+    `<div class="stat-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`
+  ).join("");
+
+  document.getElementById("recoBox").innerHTML = `<b>🏆 Rekomendasi terbaik saat ini:</b> ${best.nama} — skor kecocokan ${best.skor}/100 (${best.skorLabel}). ${rupiah(best.hargaBulanan)}/bulan, estimasi ${best.jarakKm} km dari Kampus Terpadu UII. Skor dihitung otomatis dari jarak, harga, kelengkapan fasilitas wajib, rating, dan kemudahan kontak — lihat rincian di halaman detail masing-masing kost. <u>Rekomendasi ini tetap harus diverifikasi ulang ke pengelola sebelum booking.</u>`;
+}
+
+function statusBadge(status){
+  const s = STATUS_ICON[status] || STATUS_ICON["belum terkonfirmasi"];
+  return `<span class="badge badge-${s.cls}">${s.icon} ${s.label}</span>`;
+}
+
+function renderTable(){
+  let list = kostData.filter(k=>{
+    if(k.jarakKm > Number(document.getElementById("fRadius").value)) return false;
+    if(k.hargaBulanan > Number(document.getElementById("fHarga").value)) return false;
+    const jenisF = document.getElementById("fJenis").value;
+    if(jenisF && k.jenis !== jenisF) return false;
+    if(document.getElementById("fWajib").checked && !countWajibTerkonfirmasi(k)) return false;
+    if(document.getElementById("fParkir").checked && k.fasilitas.parkirMobil!=="terkonfirmasi") return false;
+    if(document.getElementById("fWH").checked && k.fasilitas.waterHeater!=="terkonfirmasi") return false;
+    return true;
+  });
+
+  if(currentSort.key){
+    list.sort((a,b)=>{
+      let va, vb;
+      if(currentSort.key==="skor"){va=a.skor;vb=b.skor;}
+      else if(currentSort.key==="nama"){va=a.nama;vb=b.nama;}
+      else if(currentSort.key==="hargaBulanan"){va=a.hargaBulanan;vb=b.hargaBulanan;}
+      else if(currentSort.key==="jarakKm"){va=a.jarakKm;vb=b.jarakKm;}
+      else { va=a.fasilitas[currentSort.key]; vb=b.fasilitas[currentSort.key]; }
+      if(typeof va==="string") return va.localeCompare(vb)*currentSort.dir;
+      return (va-vb)*currentSort.dir;
+    });
+  }
+
+  filteredData = list;
+
+  document.getElementById("compareBody").innerHTML = list.map((k,i)=>{
+    const idx = kostData.indexOf(k);
+    return `<tr onclick="openDetailFromIndex(${idx})">
+      <td>${i+1}</td>
+      <td><b>${k.nama}</b><br><span style="color:var(--text-dim);font-size:11.5px;">${k.jenis}</span></td>
+      <td>${rupiah(k.hargaBulanan)}</td>
+      <td>${k.jarakKm} km</td>
+      <td>${statusBadge(k.fasilitas.ac)}</td>
+      <td>${statusBadge(k.fasilitas.kamarMandiDalam)}</td>
+      <td>${statusBadge(k.fasilitas.waterHeater)}</td>
+      <td>${statusBadge(k.fasilitas.parkirMobil)}</td>
+      <td>${statusBadge(k.fasilitas.ukuranKamar)}</td>
+      <td><span class="mini-score">${k.skor}</span>/100 — ${k.skorLabel}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="10" style="text-align:center;color:var(--text-dim);padding:24px;">Tidak ada kost yang cocok dengan filter ini.</td></tr>`;
+}
+
+function renderBackup(){
+  document.getElementById("backupList").innerHTML = kostCadangan.map(b=>`
+    <div class="backup-card">
+      <b>${b.nama}</b>
+      <div class="why">Alasan tidak masuk rekomendasi utama: ${b.alasan}</div>
+      <div class="source-list" style="margin-top:8px;">
+        ${b.sumber.map(s=>`<a class="source-chip" href="${s.url}" target="_blank" rel="noopener">${s.label}</a>`).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderCatalogList(){
+  document.getElementById("catalogList").innerHTML = kostData.map((k,i)=>`
+    <div class="catalog-item" onclick="openDetailFromIndex(${i})">
+      <div class="idx">Kost ${i+1} dari ${kostData.length}</div>
+      <div class="name">${k.nama}</div>
+      <div class="meta"><span>${rupiah(k.hargaBulanan)}</span><span>${k.jarakKm} km</span></div>
+      <span class="score-pill" style="background:var(--${k.skorCls}-bg);color:var(--${k.skorCls});">${k.skor}/100 · ${k.skorLabel}</span>
+    </div>
+  `).join("");
+}
+
+function openDetailFromIndex(i){
+  currentIndex = i;
+  showView("detail");
+  renderDetail();
+}
+
+function placeholderDataUri(caption){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
+    <rect width="100%" height="100%" fill="#dfe4ea"/>
+    <rect x="0" y="0" width="100%" height="100%" fill="none" stroke="#b7bfca" stroke-width="4"/>
+    <text x="50%" y="46%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#5b6270">📷 Foto belum tersedia</text>
+    <text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#79808d">${caption.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</text>
+  </svg>`;
+  return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+function renderDetail(){
+  const k = kostData[currentIndex];
+  document.getElementById("counterText").textContent = `Kost ${currentIndex+1} dari ${kostData.length}`;
+  document.getElementById("prevBtn").disabled = currentIndex===0;
+  document.getElementById("nextBtn").disabled = currentIndex===kostData.length-1;
+
+  const mapsUrl = k.mapsUrlOverride || buildMapsUrl(k.nama, k.alamat);
+  const dirUrl = buildDirectionsUrl(k.alamat);
+  const waUrl = buildWaUrl(k.whatsapp, k.nama);
+  const telUrl = buildTelUrl(k.telepon);
+  const fotos = fotoSet(k.kode);
+  const mainFoto = fotos[0];
+
+  const wajib = fasilitasWajibList(k);
+  const lain = fasilitasLainList(k);
+
+  const catatanBase = [
+    "Apakah kamar tersedia mulai 17 Agustus 2026?",
+    "Apakah boleh menyewa selama 6 bulan (bukan minimal 1 tahun)?",
+    "Apakah parkir mobil mendapatkan tempat tetap untuk penghuni jangka panjang?",
+    "Apakah harga sewa sudah termasuk listrik dan air, atau terpisah?",
+    "Apakah water heater tersedia langsung di kamar mandi pribadi (bukan bersama)?",
+    "Berapa ukuran kamar yang tersedia secara pasti (dalam meter)?",
+    "Apakah ada biaya deposit / DP, dan berapa nominalnya?"
+  ];
+  const catatanDinamis = wajib.filter(f=>f.status!=="terkonfirmasi").map(f=>`Konfirmasi status "${f.label}" — saat ini berstatus "${STATUS_ICON[f.status].label}".`);
+  const semuaCatatan = catatanBase.concat(catatanDinamis).concat(k.catatanTambahan||[]);
+
+  document.getElementById("detailContent").innerHTML = `
+    <div class="card">
+      <img class="photo-main" src="${mainFoto.file}" alt="${mainFoto.cap}" onerror="this.onerror=null;this.src='${placeholderDataUri(mainFoto.cap)}'">
+      <div class="photo-cap">${mainFoto.cap} — ganti file <code>${mainFoto.file}</code> di folder <code>images/</code> untuk menampilkan foto asli.</div>
+      <div class="gallery">
+        ${fotos.slice(1).map(f=>`
+          <figure>
+            <img src="${f.file}" alt="${f.cap}" onerror="this.onerror=null;this.src='${placeholderDataUri(f.cap)}'">
+            <figcaption>${f.cap}</figcaption>
+          </figure>
+        `).join("")}
+      </div>
+      <div class="maps-link-row">
+        <a class="act-btn" href="${mapsUrl}" target="_blank" rel="noopener">🖼️ Lihat Foto Lengkap di Google Maps</a>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="head-row">
+        <div>
+          <h1 class="kost-name">${k.nama}</h1>
+          <div class="kost-sub">${k.jenis} &middot; Diperiksa terakhir: ${VERIF_DATE}</div>
+        </div>
+        <div class="score-badge" style="background:var(--${k.skorCls}-bg);color:var(--${k.skorCls});">
+          <div class="n">${k.skor}</div>
+          <div class="l">/100</div>
+        </div>
+      </div>
+      <div style="margin-top:6px;"><span class="badge badge-${k.skorCls}">${k.skorLabel}</span></div>
+
+      <div class="info-grid">
+        <div class="info-item"><div class="k">Harga per bulan</div><div class="v">${rupiah(k.hargaBulanan)}</div></div>
+        <div class="info-item"><div class="k">Estimasi 6 bulan</div><div class="v">${rupiah(k.hargaBulanan*6)}</div></div>
+        <div class="info-item"><div class="k">Deposit</div><div class="v">${k.biaya.deposit}</div></div>
+        <div class="info-item"><div class="k">Biaya listrik</div><div class="v" style="font-size:12.5px;">${k.biaya.listrik}</div></div>
+        <div class="info-item"><div class="k">Biaya air</div><div class="v" style="font-size:12.5px;">${k.biaya.air}</div></div>
+        <div class="info-item"><div class="k">Biaya parkir</div><div class="v" style="font-size:12.5px;">${k.biaya.parkir}</div></div>
+        <div class="info-item"><div class="k">Jarak dari UII Terpadu</div><div class="v">${k.jarakKm} km <small>(estimasi)</small></div></div>
+        <div class="info-item"><div class="k">Waktu tempuh</div><div class="v" style="font-size:13px;">🏍️ ${k.waktuMotor}<br>🚗 ${k.waktuMobil}</div></div>
+        <div class="info-item"><div class="k">Rating Google Maps</div><div class="v">${k.rating? (k.rating+"★ ("+k.jumlahUlasan+" ulasan)") : "Belum terkonfirmasi"}</div></div>
+        <div class="info-item"><div class="k">Kontak</div><div class="v" style="font-size:13px;">${k.whatsapp||"Belum terkonfirmasi"}</div></div>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-dim);margin-top:12px;">📍 <b>Alamat:</b> ${k.alamat}</p>
+      <p style="font-size:12px;color:var(--text-dim);">${k.jarakCatatan}</p>
+      ${k.hargaCatatan? `<p style="font-size:12px;color:var(--text-dim);">💰 ${k.hargaCatatan}</p>`:""}
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-top:0;">🛠️ Fasilitas Wajib</h3>
+      <div class="fac-grid">
+        ${wajib.map(f=>`
+          <div class="fac-item">
+            <div class="icon">${f.icon}</div>
+            <div class="body">
+              <b>${f.label}</b>
+              <span>${statusBadge(f.status)}</span>
+              <div style="font-size:11.5px;color:var(--text-dim);margin-top:4px;">${f.note||""}</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      <h3>🧩 Fasilitas Lainnya</h3>
+      <div class="fac-grid">
+        ${lain.map(f=>`
+          <div class="fac-item">
+            <div class="icon">${f.icon}</div>
+            <div class="body"><b>${f.label}</b><span>${statusBadge(f.status)}</span></div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-top:0;">❓ Hal yang Masih Perlu Ditanyakan ke Pengelola</h3>
+      <ul class="note-list">${semuaCatatan.map(c=>`<li>${c}</li>`).join("")}</ul>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-top:0;">📊 Rincian Skor Kecocokan</h3>
+      <div class="score-breakdown">
+        ${k.skorBreakdown.map(b=>`
+          <div class="score-row">
+            <span style="min-width:190px;">${b.name}</span>
+            <div class="bar"><i style="width:${(b.pts/b.max)*100}%;"></i></div>
+            <span style="min-width:100px;text-align:right;">${b.pts}/${b.max} pts</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-dim);margin:-4px 0 4px 2px;">${b.detail}</div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-top:0;">⚡ Tindakan</h3>
+      <div class="action-grid">
+        <a class="act-btn primary" href="${mapsUrl}" target="_blank" rel="noopener">📍 Buka di Google Maps</a>
+        <a class="act-btn" href="${dirUrl}" target="_blank" rel="noopener">🧭 Lihat Rute dari Kampus UII</a>
+        <a class="act-btn wa" href="${waUrl}" target="_blank" rel="noopener">💬 Hubungi via WhatsApp</a>
+        <a class="act-btn" href="${telUrl}">📞 Telepon Pengelola</a>
+        <button class="act-btn" onclick="copyAlamat('${k.alamat.replace(/'/g,"\\'")}')">📋 Salin Alamat</button>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-top:0;">🔗 Sumber Informasi</h3>
+      <div class="source-list">
+        ${k.sumber.map(s=>`<a class="source-chip" href="${s.url}" target="_blank" rel="noopener">${s.label}</a>`).join("")}
+      </div>
+      <p style="font-size:11.5px;color:var(--text-dim);margin-top:10px;">Semua status fasilitas di atas didasarkan pada teks yang tercantum di sumber-sumber ini per tanggal ${VERIF_DATE}. Data dapat berubah sewaktu-waktu — selalu verifikasi ulang langsung ke pengelola.</p>
+    </div>
+  `;
+}
+
+function copyAlamat(alamat){
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(alamat).then(()=>alert("Alamat disalin: "+alamat)).catch(()=>alert(alamat));
+  } else {
+    alert(alamat);
+  }
+}
+
+function goPrev(){ if(currentIndex>0){ currentIndex--; renderDetail(); window.scrollTo({top:0,behavior:"smooth"}); } }
+function goNext(){ if(currentIndex<kostData.length-1){ currentIndex++; renderDetail(); window.scrollTo({top:0,behavior:"smooth"}); } }
+
+function showView(view){
+  document.getElementById("view-summary").classList.toggle("active", view==="summary");
+  document.getElementById("view-detail").classList.toggle("active", view==="detail");
+  document.getElementById("tabSummaryBtn").classList.toggle("active", view==="summary");
+  document.getElementById("tabDetailBtn").classList.toggle("active", view==="detail");
+  if(view==="detail") renderDetail();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.addEventListener("keydown", (e)=>{
+  if(!document.getElementById("view-detail").classList.contains("active")) return;
+  if(e.key==="ArrowLeft") goPrev();
+  if(e.key==="ArrowRight") goNext();
+});
+
+let touchStartX = null;
+document.addEventListener("touchstart", (e)=>{ touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+document.addEventListener("touchend", (e)=>{
+  if(touchStartX===null) return;
+  if(!document.getElementById("view-detail").classList.contains("active")) return;
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  if(Math.abs(dx) > 60){
+    if(dx < 0) goNext(); else goPrev();
+  }
+  touchStartX = null;
+}, {passive:true});
+
+document.querySelectorAll("#compareTable th").forEach(th=>{
+  th.addEventListener("click", ()=>{
+    const key = th.dataset.key;
+    if(key==="no") return;
+    if(currentSort.key===key) currentSort.dir *= -1; else {currentSort.key=key; currentSort.dir=1;}
+    renderTable();
+  });
+});
+["fRadius","fHarga","fJenis","fWajib","fParkir","fWH"].forEach(id=>{
+  document.getElementById(id).addEventListener("change", renderTable);
+});
+
+function toggleTheme(){
+  const root = document.documentElement;
+  const current = root.getAttribute("data-theme");
+  if(current==="dark"){ root.setAttribute("data-theme","light"); }
+  else if(current==="light"){ root.removeAttribute("data-theme"); }
+  else { root.setAttribute("data-theme","dark"); }
+}
+
+renderStats();
+renderTable();
+renderBackup();
+renderCatalogList();
+renderDetail();
+</script>
+</body>
+</html>
